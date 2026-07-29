@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Current Affairs MCQ Practice</title>
+<link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+
+<header id="app-header" style="display:none;">
+  <div class="brand">
+    <h1>Current Affairs Recall</h1>
+    <span class="stamp">MCQ PRACTICE</span>
+  </div>
+  <div class="whoami" id="whoami"></div>
+  <nav class="top-nav">
+    <button data-panel="practice" class="active">Practice</button>
+    <button data-panel="dashboard">Dashboard</button>
+    <button data-panel="myquestions">My Questions</button>
+    <button data-panel="admin" id="nav-admin-top" style="display:none;">Admin</button>
+  </nav>
+  <button class="logout-btn" id="logout-btn">Log out</button>
+</header>
+
+<main>
+
+  <!-- AUTH SCREEN -->
+  <section class="panel active" id="panel-auth">
+    <div class="card auth-wrap">
+      <h2 style="text-align:center;">Current Affairs Recall</h2>
+      <p class="subtext" style="text-align:center;">Sign in to practice with your own question bank.</p>
+      <div id="auth-error"></div>
+
+      <div id="verify-pending" style="display:none; text-align:center;">
+        <div class="big" style="font-size:38px; margin-bottom:6px;">📬</div>
+        <h3 style="text-align:center;">Check your email</h3>
+        <p class="subtext" style="text-align:center;" id="verify-pending-text">We've sent a confirmation link to your email. Click it to activate your account.</p>
+        <button class="ghost" id="resend-verify-btn" style="width:100%; margin-left:0;">Resend confirmation email</button>
+        <button class="ghost" id="verify-pending-back-btn" style="width:100%; margin-left:0;">Back to sign in</button>
+      </div>
+
+      <div id="auth-tabs-wrap">
+        <div class="auth-tabs">
+          <button id="tab-login" class="active">Sign in</button>
+          <button id="tab-register">Create account</button>
+        </div>
+        <form class="auth-form active" id="form-login">
+          <label>Email</label>
+          <input type="email" id="login-email" autocomplete="username" required>
+          <label>Password</label>
+          <input type="password" id="login-password" autocomplete="current-password" required>
+          <button type="submit" class="primary" style="width:100%;">Sign in</button>
+        </form>
+        <form class="auth-form" id="form-register">
+          <label>Your name</label>
+          <input type="text" id="reg-name" autocomplete="name" required>
+          <label>Email</label>
+          <input type="email" id="reg-email" autocomplete="username" required>
+          <label>Password</label>
+          <input type="password" id="reg-password" autocomplete="new-password" required minlength="8">
+          <p class="help">At least 8 characters.</p>
+          <label>Daily question goal</label>
+          <input type="number" id="reg-goal" value="15" min="1">
+          <button type="submit" class="primary" style="width:100%;">Create account</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRACTICE PANEL -->
+  <section class="panel" id="panel-practice">
+    <h2>Practice</h2>
+    <p class="subtext">Unlimited attempts. Due-for-review questions resurface automatically based on how you've done before. <span class="kbd-hint">Tip: <kbd>1</kbd>–<kbd>4</kbd> picks an option, <kbd>Enter</kbd> moves on.</span></p>
+
+    <div class="card">
+      <div class="filter-bar">
+        <div>
+          <label>Subject</label>
+          <select id="f-subject"><option value="">All subjects</option></select>
+        </div>
+        <div>
+          <label>Topic</label>
+          <select id="f-topic"><option value="">All topics</option></select>
+        </div>
+        <div>
+          <label>Month</label>
+          <select id="f-month"><option value="">All months</option></select>
+        </div>
+        <div>
+          <label>Set</label>
+          <select id="f-mode">
+            <option value="due">Due for review</option>
+            <option value="all">All questions</option>
+            <option value="unattempted">Unattempted only</option>
+            <option value="wrong">Previously wrong</option>
+            <option value="review">Marked for review</option>
+          </select>
+        </div>
+        <div>
+          <button class="primary" id="start-btn" style="margin-top:0;">Start session</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="practice-area"></div>
+  </section>
+
+  <!-- DASHBOARD PANEL -->
+  <section class="panel" id="panel-dashboard">
+    <h2>Your recall dashboard</h2>
+    <p class="subtext">How you're doing across everything you've practiced so far.</p>
+    <div class="stat-grid">
+      <div class="stat"><div class="num" id="stat-total">0</div><div class="lbl">Questions available</div></div>
+      <div class="stat"><div class="num" id="stat-attempts">0</div><div class="lbl">Total attempts</div></div>
+      <div class="stat"><div class="num" id="stat-accuracy">–</div><div class="lbl">Overall accuracy</div></div>
+      <div class="stat"><div class="num" id="stat-streak">0</div><div class="lbl">Day streak</div></div>
+    </div>
+
+    <div class="card">
+      <h3>Today's goal</h3>
+      <div class="goal-card-inner">
+        <div class="goal-ring" id="goal-ring" style="--pct:0;"><span class="goal-ring-text" id="goal-ring-text">0%</span></div>
+        <div class="goal-info">
+          <div id="goal-progress-text" style="font-size:13.5px;color:var(--muted);"></div>
+          <div class="bar-track goal-bar"><div class="bar-fill" id="goal-bar-fill" style="width:0%"></div></div>
+          <label>Change daily goal</label>
+          <input type="number" id="daily-goal-input" min="1" style="max-width:120px;">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Due today (<span id="due-count">0</span>)</h3>
+      <p class="help">Questions your spaced-repetition schedule says are ready to revisit.</p>
+    </div>
+
+    <div class="card">
+      <h3>Accuracy by subject</h3>
+      <div id="subject-bars" style="margin-top:14px;"></div>
+    </div>
+    <div class="card">
+      <h3>Marked for review (<span id="review-count">0</span>)</h3>
+      <div id="review-list" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="card">
+      <h3>Account</h3>
+      <div class="row">
+        <div><label>Name</label><input type="text" id="acct-name"></div>
+        <div><label>Daily goal</label><input type="number" id="acct-goal" min="1"></div>
+      </div>
+      <button class="primary small" id="acct-save-btn">Save changes</button>
+      <div style="margin-top:22px;">
+        <label>Change password</label>
+        <div class="row">
+          <div><input type="password" id="acct-current-pw" placeholder="Current password"></div>
+          <div><input type="password" id="acct-new-pw" placeholder="New password (min 8 chars)"></div>
+        </div>
+        <button class="ghost small" id="acct-pw-btn" style="margin-top:12px;">Update password</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- MY QUESTIONS PANEL (every signed-in user) -->
+  <section class="panel" id="panel-myquestions">
+    <h2>My questions</h2>
+    <p class="subtext">Add or import your own MCQs. These are private to your account — only you can practice on them or see them here.</p>
+
+    <div class="card">
+      <h3>Manage my data</h3>
+      <p class="help">Destructive actions need two clicks — click once to arm, click again within a few seconds to confirm.</p>
+      <div class="inline-group" style="flex-wrap:wrap; gap:10px;">
+        <button class="ghost" id="reset-progress-btn" style="margin:0;">Reset my practice progress &amp; dashboard</button>
+        <button class="ghost" id="reset-review-btn" style="margin:0;">Clear my "marked for review" flags</button>
+        <button class="ghost" id="wipe-mine-btn" style="margin:0;">Delete all my questions</button>
+        <button class="ghost" id="export-mine-btn" style="margin:0;">Export my questions as JSON</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Add a question</h3>
+      <div class="row">
+        <div><label>Subject</label><input type="text" id="in-subject" placeholder="e.g. Polity"></div>
+        <div><label>Topic</label><input type="text" id="in-topic" placeholder="e.g. Elections"></div>
+        <div><label>Sub-topic (optional)</label><input type="text" id="in-subtopic" placeholder="e.g. ECI powers"></div>
+      </div>
+      <div class="row">
+        <div><label>Month tag</label><input type="text" id="in-month" placeholder="e.g. Jul 2026"></div>
+        <div><label>Difficulty</label>
+          <select id="in-difficulty">
+            <option value="Easy">Easy</option>
+            <option value="Medium" selected>Medium</option>
+            <option value="Hard">Hard</option>
+          </select>
+        </div>
+      </div>
+      <label>Question</label>
+      <textarea id="in-question" rows="2" placeholder="Type the MCQ stem here"></textarea>
+      <label>Options — mark the correct one</label>
+      <div id="opt-inputs"></div>
+      <label>Explanation</label>
+      <textarea id="in-explanation" rows="3" placeholder="Why the correct answer is correct (shown after you answer)"></textarea>
+      <label>Source / date (optional)</label>
+      <input type="text" id="in-source" placeholder="e.g. The Hindu, 12 Jul 2026">
+      <button class="primary" id="add-single-btn">Add question</button>
+    </div>
+
+    <div class="card">
+      <h3>Bulk import (JSON)</h3>
+      <p class="help">Paste an array of objects with this shape, then click Validate — nothing is saved until you confirm:<br>
+      <code>[{"subject":"Polity","topic":"Elections","month":"Jul 2026","difficulty":"Medium","question":"...","options":["A","B","C","D"],"correctIndex":0,"explanation":"...","source":"..."}]</code></p>
+      <label>Or upload a .json file (any size — large batches import automatically in chunks)</label>
+      <input type="file" id="bulk-file" accept="application/json,.json">
+      <textarea id="bulk-input" rows="8" placeholder="...or paste a JSON array here"></textarea>
+      <label class="review-toggle" style="margin-top:10px;"><input type="checkbox" id="skip-dupes-check" checked> Skip questions that look like duplicates of ones I already have</label>
+      <button class="primary" id="bulk-validate-btn">Validate batch</button>
+      <div id="bulk-preview"></div>
+    </div>
+
+    <div class="card">
+      <h3>My question bank (<span id="mine-bank-count">0</span>)</h3>
+      <div class="row" style="margin-bottom:6px;">
+        <div><input type="text" id="mine-search" placeholder="Search my questions..."></div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Question</th><th>Subject / Topic</th><th>Difficulty</th><th>Attempts</th><th></th></tr></thead>
+          <tbody id="mine-bank-table"></tbody>
+        </table>
+      </div>
+      <div class="inline-group" style="margin-top:10px; justify-content:space-between;">
+        <span class="help" id="mine-page-info" style="margin-top:0;"></span>
+        <div>
+          <button class="ghost" id="mine-prev-btn" style="margin:0;">← Prev</button>
+          <button class="ghost" id="mine-next-btn" style="margin:0;">Next →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ADMIN PANEL (admin role only) -->
+  <section class="panel" id="panel-admin">
+    <h2>Admin — shared question bank</h2>
+    <p class="subtext">Questions added here are visible to every signed-in user, not just you.</p>
+
+    <div class="card">
+      <h3>Admin controls</h3>
+      <div class="inline-group" style="flex-wrap:wrap; gap:10px;">
+        <button class="ghost" id="wipe-shared-btn" style="margin:0;">Delete all shared questions</button>
+        <button class="ghost" id="export-shared-btn" style="margin:0;">Export shared bank as JSON</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Add a shared question</h3>
+      <div class="row">
+        <div><label>Subject</label><input type="text" id="adm-in-subject" placeholder="e.g. Polity"></div>
+        <div><label>Topic</label><input type="text" id="adm-in-topic" placeholder="e.g. Elections"></div>
+        <div><label>Sub-topic (optional)</label><input type="text" id="adm-in-subtopic" placeholder="e.g. ECI powers"></div>
+      </div>
+      <div class="row">
+        <div><label>Month tag</label><input type="text" id="adm-in-month" placeholder="e.g. Jul 2026"></div>
+        <div><label>Difficulty</label>
+          <select id="adm-in-difficulty">
+            <option value="Easy">Easy</option>
+            <option value="Medium" selected>Medium</option>
+            <option value="Hard">Hard</option>
+          </select>
+        </div>
+      </div>
+      <label>Question</label>
+      <textarea id="adm-in-question" rows="2" placeholder="Type the MCQ stem here"></textarea>
+      <label>Options — mark the correct one</label>
+      <div id="adm-opt-inputs"></div>
+      <label>Explanation</label>
+      <textarea id="adm-in-explanation" rows="3"></textarea>
+      <label>Source / date (optional)</label>
+      <input type="text" id="adm-in-source" placeholder="e.g. The Hindu, 12 Jul 2026">
+      <button class="primary" id="adm-add-single-btn">Add to shared bank</button>
+    </div>
+
+    <div class="card">
+      <h3>Bulk import to shared bank (JSON)</h3>
+      <p class="help">Same shape as the personal import. Everyone will see these once imported.</p>
+      <label>Or upload a .json file (any size — large batches import automatically in chunks)</label>
+      <input type="file" id="adm-bulk-file" accept="application/json,.json">
+      <textarea id="adm-bulk-input" rows="8" placeholder="...or paste a JSON array here"></textarea>
+      <label class="review-toggle" style="margin-top:10px;"><input type="checkbox" id="adm-skip-dupes-check" checked> Skip likely duplicates</label>
+      <button class="primary" id="adm-bulk-validate-btn">Validate batch</button>
+      <div id="adm-bulk-preview"></div>
+    </div>
+
+    <div class="card">
+      <h3>Hardest questions across all users</h3>
+      <p class="help">Aggregate wrong-answer rate, anonymised — no individual user data. Needs at least 3 attempts to show.</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Question</th><th>Attempts</th><th>Wrong rate</th></tr></thead>
+          <tbody id="analytics-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Shared question bank (<span id="shared-bank-count">0</span>)</h3>
+      <div class="row" style="margin-bottom:6px;">
+        <div><input type="text" id="shared-search" placeholder="Search shared questions..."></div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Question</th><th>Subject / Topic</th><th>Difficulty</th><th>Attempts</th><th></th></tr></thead>
+          <tbody id="shared-bank-table"></tbody>
+        </table>
+      </div>
+      <div class="inline-group" style="margin-top:10px; justify-content:space-between;">
+        <span class="help" id="shared-page-info" style="margin-top:0;"></span>
+        <div>
+          <button class="ghost" id="shared-prev-btn" style="margin:0;">← Prev</button>
+          <button class="ghost" id="shared-next-btn" style="margin:0;">Next →</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Registered users</h3>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th></tr></thead>
+          <tbody id="users-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<nav class="bottom-tabs" id="bottom-tabs">
+  <button data-panel="practice" class="active"><span class="tab-icon">📝</span>Practice</button>
+  <button data-panel="dashboard"><span class="tab-icon">📊</span>Dashboard</button>
+  <button data-panel="myquestions"><span class="tab-icon">📥</span>Mine</button>
+  <button data-panel="admin" id="nav-admin-bottom" style="display:none;"><span class="tab-icon">⚙️</span>Admin</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script src="/js/app.js"></script>
+</body>
+</html>
