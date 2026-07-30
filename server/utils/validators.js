@@ -4,6 +4,15 @@
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+const QUESTION_TYPES = ['Matching', 'Assertion-Reason', 'Chronology', 'Multi-Statement', 'Direct'];
+const ROOT_CAUSE_TAGS = [
+  'Type A: Knowledge Gap',
+  'Type B: Revision Void',
+  'Type C: Logic Fail',
+  'Type D: Trick Failure',
+  'Type E: Silly Mistake',
+];
+
 function isValidEmail(email) {
   return typeof email === 'string' && email.length <= 254 && EMAIL_RE.test(email);
 }
@@ -46,7 +55,20 @@ function validateQuestionInput(item) {
   if (item.difficulty != null && !['Easy', 'Medium', 'Hard'].includes(item.difficulty)) {
     reasons.push('difficulty must be Easy, Medium, or Hard');
   }
+  if (item.questionType != null && !QUESTION_TYPES.includes(item.questionType)) {
+    reasons.push('questionType must be one of: ' + QUESTION_TYPES.join(', '));
+  }
+  if (item.hackedTrickUsed != null && (typeof item.hackedTrickUsed !== 'string' || item.hackedTrickUsed.length > 500)) {
+    reasons.push('hackedTrickUsed is too long');
+  }
   return reasons;
 }
 
-module.exports = { isValidEmail, isValidPassword, isNonEmptyString, validateQuestionInput };
+module.exports = {
+  isValidEmail,
+  isValidPassword,
+  isNonEmptyString,
+  validateQuestionInput,
+  QUESTION_TYPES,
+  ROOT_CAUSE_TAGS,
+};

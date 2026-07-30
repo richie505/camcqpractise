@@ -2,7 +2,7 @@
 const express = require('express');
 const db = require('../db');
 const { requireAuth } = require('../middleware/auth');
-const { validateQuestionInput, isNonEmptyString } = require('../utils/validators');
+const { validateQuestionInput, isNonEmptyString, QUESTION_TYPES, ROOT_CAUSE_TAGS } = require('../utils/validators');
 const { todayStr, monthSlug, updateSR } = require('../utils/srs');
 
 const router = express.Router();
@@ -26,6 +26,8 @@ function rowToPublic(row, userId) {
     month: row.month,
     monthSlug: row.month_slug,
     difficulty: row.difficulty,
+    questionType: row.question_type,
+    hackedTrickUsed: row.hacked_trick_used || '',
     question: row.question,
     options: JSON.parse(row.options),
     source: row.source,
@@ -38,6 +40,7 @@ function rowToPublic(row, userId) {
       lastCorrect: row.p_last_correct === null || row.p_last_correct === undefined ? null : !!row.p_last_correct,
       marked: !!row.p_marked,
       dueDate: row.p_sr_due_date || null,
+      rootCauseTag: row.p_root_cause_tag || null,
     },
   };
 }
@@ -53,9 +56,10 @@ const getHistoryCountStmt = db.prepare('SELECT COUNT(*) AS n FROM question_histo
 const listWithProgressStmt = db.prepare(`
   SELECT
     q.id, q.owner_id, q.is_shared, q.subject, q.topic, q.subtopic, q.month, q.month_slug,
-    q.difficulty, q.question, q.options, q.source, q.date_added,
+    q.difficulty, q.question_type, q.hacked_trick_used, q.question, q.options, q.source, q.date_added,
     p.attempts AS p_attempts, p.correct AS p_correct, p.wrong AS p_wrong,
     p.last_correct AS p_last_correct, p.marked AS p_marked, p.sr_due_date AS p_sr_due_date,
+    p.root_cause_tag AS p_root_cause_tag,
     (SELECT COUNT(*) FROM question_history h WHERE h.question_id = q.id) AS history_count
   FROM questions q
   LEFT JOIN progress p ON p.question_id = q.id AND p.user_id = ?
@@ -84,6 +88,8 @@ router.get('/:id/full', (req, res) => {
       subtopic: q.subtopic,
       month: q.month,
       difficulty: q.difficulty,
+      questionType: q.question_type,
+      hackedTrickUsed: q.hacked_trick_used || '',
       question: q.question,
       options: JSON.parse(q.options),
       correctIndex: q.correct_index,
@@ -126,6 +132,8 @@ router.get('/export', (req, res) => {
     subtopic: q.subtopic,
     month: q.month,
     difficulty: q.difficulty,
+    questionType: q.question_type,
+    hackedTrickUsed: q.hacked_trick_used || '',
     question: q.question,
     options: JSON.parse(q.options),
     correctIndex: q.correct_index,
@@ -139,9 +147,16 @@ router.get('/export', (req, res) => {
 
 const insertQuestionStmt = db.prepare(`
   INSERT INTO questions
-    (owner_id, is_shared, subject, topic, subtopic, month, month_slug, difficulty, question, options, correct_index, explanation, source)
-  VALUES (@owner_id, @is_shared, @subject, @topic, @subtopic, @month, @month_slug, @difficulty, @question, @options, @correct_index, @explanation, @source)
+    (owner_id, is_shared, subject, topic, subtopic, month, month_slug, difficulty, question_type, hacked_trick_used, question, options, correct_index, explanation, source)
+  VALUES (@owner_id, @is_shared, @subject, @topic, @subtopic, @month, @month_slug, @difficulty, @question_type, @hacked_trick_used, @question, @options, @correct_index, @explanation, @source)
 `);
+
+function pickQuestionType(v) {
+  return QUESTION_TYPES.includes(v) ? v : 'Direct';
+}
+function pickHackedTrick(v) {
+  return typeof v === 'string' ? v.trim().slice(0, 500) : '';
+}
 
 router.post('/', (req, res) => {
   const body = req.body || {};
@@ -162,6 +177,8 @@ router.post('/', (req, res) => {
     month: typeof body.month === 'string' ? body.month.trim().slice(0, 50) : '',
     month_slug: monthSlug(body.month),
     difficulty: body.difficulty || 'Medium',
+    question_type: pickQuestionType(body.questionType),
+    hacked_trick_used: pickHackedTrick(body.hackedTrickUsed),
     question: body.question.trim(),
     options: JSON.stringify(body.options.map((o) => o.trim())),
     correct_index: typeof body.correctIndex === 'string' ? parseInt(body.correctIndex, 10) : body.correctIndex,
@@ -224,6 +241,8 @@ router.post('/import', (req, res) => {
         month: typeof item.month === 'string' ? item.month.trim().slice(0, 50) : '',
         month_slug: monthSlug(item.month),
         difficulty: item.difficulty || 'Medium',
+        question_type: pickQuestionType(item.questionType),
+        hacked_trick_used: pickHackedTrick(item.hackedTrickUsed),
         question: item.question.trim(),
         options: JSON.stringify(item.options.map((o) => o.trim())),
         correct_index: typeof item.correctIndex === 'string' ? parseInt(item.correctIndex, 10) : item.correctIndex,
@@ -256,13 +275,15 @@ router.put('/:id', (req, res) => {
 
   const newMonth = typeof body.month === 'string' ? body.month.trim().slice(0, 50) : q.month;
   db.prepare(
-    `UPDATE questions SET question=?, options=?, correct_index=?, explanation=?, difficulty=?, month=?, month_slug=? WHERE id=?`
+    `UPDATE questions SET question=?, options=?, correct_index=?, explanation=?, difficulty=?, question_type=?, hacked_trick_used=?, month=?, month_slug=? WHERE id=?`
   ).run(
     body.question.trim(),
     JSON.stringify(body.options.map((o) => o.trim())),
     typeof body.correctIndex === 'string' ? parseInt(body.correctIndex, 10) : body.correctIndex,
     typeof body.explanation === 'string' ? body.explanation.trim().slice(0, 4000) : q.explanation,
     body.difficulty || q.difficulty,
+    body.questionType != null ? pickQuestionType(body.questionType) : q.question_type,
+    body.hackedTrickUsed != null ? pickHackedTrick(body.hackedTrickUsed) : q.hacked_trick_used,
     newMonth,
     monthSlug(newMonth),
     q.id
@@ -293,6 +314,23 @@ router.put('/:id/mark', (req, res) => {
     `INSERT INTO progress (user_id, question_id, marked) VALUES (?, ?, ?)
      ON CONFLICT(user_id, question_id) DO UPDATE SET marked = excluded.marked`
   ).run(req.user.id, q.id, marked ? 1 : 0);
+  res.json({ ok: true });
+});
+
+// Lets a user diagnose *why* they missed a question (per the "3-Step
+// Autopsy Protocol" workflow) — one current tag per (user, question),
+// overwritten on re-tagging rather than kept as a full attempt history.
+router.put('/:id/root-cause', (req, res) => {
+  const q = getQuestionStmt.get(req.params.id);
+  if (!q) return res.status(404).json({ error: 'Question not found.' });
+  const tag = req.body?.tag;
+  if (tag != null && !ROOT_CAUSE_TAGS.includes(tag)) {
+    return res.status(400).json({ error: 'Invalid root-cause tag.' });
+  }
+  db.prepare(
+    `INSERT INTO progress (user_id, question_id, root_cause_tag) VALUES (?, ?, ?)
+     ON CONFLICT(user_id, question_id) DO UPDATE SET root_cause_tag = excluded.root_cause_tag`
+  ).run(req.user.id, q.id, tag || null);
   res.json({ ok: true });
 });
 

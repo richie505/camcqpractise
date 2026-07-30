@@ -1,5 +1,13 @@
 // public/js/app.js
 const BANK_PAGE_SIZE = 40;
+const QUESTION_TYPES = ['Direct', 'Assertion-Reason', 'Matching', 'Chronology', 'Multi-Statement'];
+const ROOT_CAUSE_TAGS = [
+  'Type A: Knowledge Gap',
+  'Type B: Revision Void',
+  'Type C: Logic Fail',
+  'Type D: Trick Failure',
+  'Type E: Silly Mistake',
+];
 
 let currentUser = null;
 let questions = []; // full list visible to the user, as returned by GET /api/questions
@@ -277,11 +285,12 @@ function renderQuestion() {
     <div class="progress-strip">Question ${session.idx + 1} of ${session.queue.length}</div>
     <div class="session-bar-track"><div class="session-bar-fill" style="width:${sessionPct}%"></div></div>
     <div class="question-card">
-      <div class="qmeta">${escapeHtml(m.subject)} · ${escapeHtml(m.topic)}${m.subtopic ? ' · ' + escapeHtml(m.subtopic) : ''}${m.month ? ' · ' + escapeHtml(m.month) : ''}${m.source ? ' · ' + escapeHtml(m.source) : ''}${m.isShared ? ' · <span class="tag shared">shared</span>' : ''}</div>
+      <div class="qmeta">${escapeHtml(m.subject)} · ${escapeHtml(m.topic)}${m.subtopic ? ' · ' + escapeHtml(m.subtopic) : ''}${m.month ? ' · ' + escapeHtml(m.month) : ''}${m.source ? ' · ' + escapeHtml(m.source) : ''}${m.questionType && m.questionType !== 'Direct' ? ` · <span class="tag">${escapeHtml(m.questionType)}</span>` : ''}${m.isShared ? ' · <span class="tag shared">shared</span>' : ''}</div>
       <div class="qtext">${escapeHtml(m.question)}</div>
       <div id="opts-wrap"></div>
       <div class="explanation" id="expl-box"></div>
       <div class="srs-note" id="srs-note"></div>
+      <div id="rootcause-wrap" style="display:none;"></div>
       <div class="qfooter">
         <label class="review-toggle"><input type="checkbox" id="mark-review" ${m.progress.marked ? 'checked' : ''}> Mark for review</label>
         <button class="primary" id="next-btn" style="margin-top:0; display:none;">Next question →</button>
@@ -302,7 +311,9 @@ function renderQuestion() {
           if (idx2 === result.correctIndex) el.classList.add('correct');
           else if (idx2 === i) el.classList.add('wrong');
         });
-        document.getElementById('expl-box').textContent = result.explanation || 'No explanation added yet.';
+        const explHtml = escapeHtml(result.explanation || 'No explanation added yet.');
+        const trickHtml = m.hackedTrickUsed ? `<div class="trick-line">💡 <strong>Trick used:</strong> ${escapeHtml(m.hackedTrickUsed)}</div>` : '';
+        document.getElementById('expl-box').innerHTML = explHtml + trickHtml;
         document.getElementById('expl-box').classList.add('show');
         document.getElementById('next-btn').style.display = 'inline-block';
         document.getElementById('srs-note').textContent = `Next review suggested: ${result.dueDate}`;
@@ -311,6 +322,24 @@ function renderQuestion() {
         if (result.correct) m.progress.correct++; else m.progress.wrong++;
         m.progress.lastCorrect = result.correct;
         m.progress.dueDate = result.dueDate;
+
+        if (!result.correct) {
+          const wrap = document.getElementById('rootcause-wrap');
+          wrap.style.display = 'block';
+          wrap.innerHTML = `
+            <label style="margin-top:14px;">Why did you miss this?</label>
+            <select id="rootcause-select">
+              <option value="">— Tag the reason —</option>
+              ${ROOT_CAUSE_TAGS.map((t) => `<option value="${escapeHtml(t)}" ${m.progress.rootCauseTag === t ? 'selected' : ''}>${escapeHtml(t)}</option>`).join('')}
+            </select>`;
+          document.getElementById('rootcause-select').addEventListener('change', async (e) => {
+            try {
+              await api(`/questions/${m.id}/root-cause`, { method: 'PUT', body: { tag: e.target.value || null } });
+              m.progress.rootCauseTag = e.target.value || null;
+              toast('Tagged');
+            } catch (err) { toast(err.message, true); }
+          });
+        }
 
         refreshDashboard(true);
       } catch (err) {
@@ -389,6 +418,31 @@ async function refreshDashboard(quiet) {
     row.innerHTML = `<div class="lbl">${escapeHtml(s.subject)}</div><div class="bar-track"><div class="bar-fill" style="width:${s.accuracyPct || 0}%"></div></div><div class="bar-pct">${s.accuracyPct === null ? '–' : s.accuracyPct + '%'}</div>`;
     barsWrap.appendChild(row);
   });
+
+  const qtypeWrap = document.getElementById('qtype-bars');
+  qtypeWrap.innerHTML = '';
+  if (d.questionTypeBreakdown.length === 0) qtypeWrap.innerHTML = '<div class="help">Practice some questions to see accuracy by question type.</div>';
+  d.questionTypeBreakdown.forEach((s) => {
+    const row = document.createElement('div');
+    row.className = 'bar-row';
+    row.innerHTML = `<div class="lbl">${escapeHtml(s.questionType)}</div><div class="bar-track"><div class="bar-fill" style="width:${s.accuracyPct || 0}%"></div></div><div class="bar-pct">${s.accuracyPct === null ? '–' : s.accuracyPct + '%'}</div>`;
+    qtypeWrap.appendChild(row);
+  });
+
+  const rootCauseWrap = document.getElementById('rootcause-bars');
+  rootCauseWrap.innerHTML = '';
+  const rootCauseTotal = d.rootCauseBreakdown.reduce((sum, r) => sum + r.count, 0);
+  if (rootCauseTotal === 0) {
+    rootCauseWrap.innerHTML = '<div class="help">Tag a mistake\'s root cause right after you miss a question during practice.</div>';
+  } else {
+    d.rootCauseBreakdown.forEach((r) => {
+      const pct = Math.round((r.count / rootCauseTotal) * 100);
+      const row = document.createElement('div');
+      row.className = 'bar-row';
+      row.innerHTML = `<div class="lbl">${escapeHtml(r.tag)}</div><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div><div class="bar-pct">${r.count}</div>`;
+      rootCauseWrap.appendChild(row);
+    });
+  }
 
   document.getElementById('review-count').textContent = d.reviewList.length;
   const listWrap = document.getElementById('review-list');
@@ -512,7 +566,7 @@ function createQuestionManager(cfg) {
       tr.innerHTML = `
         <td class="q-text">${escapeHtml(m.question).slice(0, 80)}${m.question.length > 80 ? '…' : ''}${m.historyCount ? ` <span class="tag">v${m.historyCount + 1}</span>` : ''}</td>
         <td><span class="tag">${escapeHtml(m.subject)}</span><span class="tag">${escapeHtml(m.topic)}</span>${m.month ? `<span class="tag">${escapeHtml(m.month)}</span>` : ''}</td>
-        <td><span class="tag ${difficultyTagClass(m.difficulty)}">${escapeHtml(m.difficulty || 'Medium')}</span></td>
+        <td><span class="tag ${difficultyTagClass(m.difficulty)}">${escapeHtml(m.difficulty || 'Medium')}</span>${m.questionType && m.questionType !== 'Direct' ? `<span class="tag">${escapeHtml(m.questionType)}</span>` : ''}</td>
         <td>${m.progress.attempts}</td>
         <td>
           <button class="icon-btn" data-edit="${m.id}" title="Edit">✎</button>
@@ -562,6 +616,14 @@ function createQuestionManager(cfg) {
         </div>
         <div><label>Month</label><input type="text" id="edit-month-${id}" value="${escapeHtml(full.month || '')}"></div>
       </div>
+      <div class="row">
+        <div><label>Question type</label>
+          <select id="edit-qtype-${id}">
+            ${QUESTION_TYPES.map((t) => `<option value="${t}" ${(full.questionType || 'Direct') === t ? 'selected' : ''}>${t}</option>`).join('')}
+          </select>
+        </div>
+        <div><label>Trick used (optional)</label><input type="text" id="edit-trick-${id}" value="${escapeHtml(full.hackedTrickUsed || '')}"></div>
+      </div>
       <button class="primary small" id="edit-save-${id}">Save changes</button>
       <button class="ghost" id="edit-cancel-${id}" style="margin-top:16px;">Cancel</button>
     </div></td>`;
@@ -578,6 +640,8 @@ function createQuestionManager(cfg) {
         explanation: tr.querySelector(`#edit-explanation-${id}`).value.trim(),
         difficulty: tr.querySelector(`#edit-difficulty-${id}`).value,
         month: tr.querySelector(`#edit-month-${id}`).value.trim(),
+        questionType: tr.querySelector(`#edit-qtype-${id}`).value,
+        hackedTrickUsed: tr.querySelector(`#edit-trick-${id}`).value.trim(),
       };
       try {
         await api(`/questions/${id}`, { method: 'PUT', body });
@@ -611,6 +675,8 @@ function createQuestionManager(cfg) {
       subtopic: document.getElementById(cfg.f('subtopic')).value.trim(),
       month: document.getElementById(cfg.f('month')).value.trim(),
       difficulty: document.getElementById(cfg.f('difficulty')).value,
+      questionType: document.getElementById(cfg.f('question-type')).value,
+      hackedTrickUsed: document.getElementById(cfg.f('trick')).value.trim(),
       question: document.getElementById(cfg.f('question')).value.trim(),
       explanation: document.getElementById(cfg.f('explanation')).value.trim(),
       source: document.getElementById(cfg.f('source')).value.trim(),
@@ -623,6 +689,7 @@ function createQuestionManager(cfg) {
       document.getElementById(cfg.f('question')).value = '';
       document.getElementById(cfg.f('explanation')).value = '';
       document.getElementById(cfg.f('source')).value = '';
+      document.getElementById(cfg.f('trick')).value = '';
       buildOptInputs(cfg.optContainerId, cfg.radioName);
       await loadQuestions();
       render();

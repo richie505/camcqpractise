@@ -105,6 +105,15 @@ whoever helps you deploy it about switching to a small managed Postgres database
 - **Practice, Dashboard** — same as your prototype: streaks, a daily goal ring,
   accuracy by subject, spaced-repetition "due today" scheduling, and a "marked for
   review" list.
+- **Mistake diagnostics** — every question can carry a **question type** (Direct,
+  Assertion-Reason, Matching, Chronology, Multi-Statement) and an optional **trick
+  used** note, both set when the question is added or imported. Whenever you answer
+  wrong during practice, you can tag *why* you missed it (Knowledge Gap, Revision
+  Void, Logic Fail, Trick Failure, Silly Mistake) right there on the spot — one
+  current tag per question, updated each time you re-diagnose it. The Dashboard
+  shows accuracy broken down by question type and a count of your root-cause tags,
+  so patterns like "I keep failing Assertion-Reason on Logic Fail" become visible
+  instead of staying a hunch.
 
 ### Promoting another account to admin
 

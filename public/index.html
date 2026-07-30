@@ -140,6 +140,16 @@
       <div id="subject-bars" style="margin-top:14px;"></div>
     </div>
     <div class="card">
+      <h3>Accuracy by question type</h3>
+      <p class="help">Spot patterns like consistently missing Assertion-Reason or Matching questions.</p>
+      <div id="qtype-bars" style="margin-top:14px;"></div>
+    </div>
+    <div class="card">
+      <h3>Root-cause breakdown</h3>
+      <p class="help">Why you've been missing questions — tag the reason right after you get one wrong during practice.</p>
+      <div id="rootcause-bars" style="margin-top:14px;"></div>
+    </div>
+    <div class="card">
       <h3>Marked for review (<span id="review-count">0</span>)</h3>
       <div id="review-list" style="margin-top:10px;"></div>
     </div>
@@ -195,6 +205,18 @@
           </select>
         </div>
       </div>
+      <div class="row">
+        <div><label>Question type</label>
+          <select id="in-question-type">
+            <option value="Direct" selected>Direct</option>
+            <option value="Assertion-Reason">Assertion-Reason</option>
+            <option value="Matching">Matching</option>
+            <option value="Chronology">Chronology</option>
+            <option value="Multi-Statement">Multi-Statement</option>
+          </select>
+        </div>
+        <div><label>Trick used (optional)</label><input type="text" id="in-trick" placeholder="e.g. Negative Rule 20: Authority Swap"></div>
+      </div>
       <label>Question</label>
       <textarea id="in-question" rows="2" placeholder="Type the MCQ stem here"></textarea>
       <label>Options — mark the correct one</label>
@@ -209,7 +231,8 @@
     <div class="card">
       <h3>Bulk import (JSON)</h3>
       <p class="help">Paste an array of objects with this shape, then click Validate — nothing is saved until you confirm:<br>
-      <code>[{"subject":"Polity","topic":"Elections","month":"Jul 2026","difficulty":"Medium","question":"...","options":["A","B","C","D"],"correctIndex":0,"explanation":"...","source":"..."}]</code></p>
+      <code>[{"subject":"Polity","topic":"Elections","month":"Jul 2026","difficulty":"Medium","questionType":"Assertion-Reason","hackedTrickUsed":"Negative Rule 20: Authority Swap","question":"...","options":["A","B","C","D"],"correctIndex":0,"explanation":"...","source":"..."}]</code><br>
+      <code>questionType</code> and <code>hackedTrickUsed</code> are optional — omit them and they default to "Direct" and blank.</p>
       <label>Or upload a .json file (any size — large batches import automatically in chunks)</label>
       <input type="file" id="bulk-file" accept="application/json,.json">
       <textarea id="bulk-input" rows="8" placeholder="...or paste a JSON array here"></textarea>
@@ -268,6 +291,18 @@
             <option value="Hard">Hard</option>
           </select>
         </div>
+      </div>
+      <div class="row">
+        <div><label>Question type</label>
+          <select id="adm-in-question-type">
+            <option value="Direct" selected>Direct</option>
+            <option value="Assertion-Reason">Assertion-Reason</option>
+            <option value="Matching">Matching</option>
+            <option value="Chronology">Chronology</option>
+            <option value="Multi-Statement">Multi-Statement</option>
+          </select>
+        </div>
+        <div><label>Trick used (optional)</label><input type="text" id="adm-in-trick" placeholder="e.g. Negative Rule 20: Authority Swap"></div>
       </div>
       <label>Question</label>
       <textarea id="adm-in-question" rows="2" placeholder="Type the MCQ stem here"></textarea>

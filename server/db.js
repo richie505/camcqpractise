@@ -41,6 +41,8 @@ CREATE TABLE IF NOT EXISTS questions (
   month          TEXT NOT NULL DEFAULT '',
   month_slug     TEXT NOT NULL DEFAULT '',
   difficulty     TEXT NOT NULL DEFAULT 'Medium' CHECK(difficulty IN ('Easy','Medium','Hard')),
+  question_type  TEXT NOT NULL DEFAULT 'Direct' CHECK(question_type IN ('Matching','Assertion-Reason','Chronology','Multi-Statement','Direct')),
+  hacked_trick_used TEXT NOT NULL DEFAULT '',
   question       TEXT NOT NULL,
   options        TEXT NOT NULL,
   correct_index  INTEGER NOT NULL,
@@ -79,6 +81,9 @@ CREATE TABLE IF NOT EXISTS progress (
   sr_ease       REAL NOT NULL DEFAULT 2.5,
   sr_reps       INTEGER NOT NULL DEFAULT 0,
   sr_due_date   TEXT,
+  root_cause_tag TEXT CHECK(root_cause_tag IS NULL OR root_cause_tag IN (
+    'Type A: Knowledge Gap','Type B: Revision Void','Type C: Logic Fail','Type D: Trick Failure','Type E: Silly Mistake'
+  )),
   UNIQUE(user_id, question_id)
 );
 CREATE INDEX IF NOT EXISTS idx_progress_user ON progress(user_id);
@@ -115,6 +120,27 @@ if (!userColumns.has('verify_token_hash')) {
 }
 if (!userColumns.has('verify_token_expires')) {
   db.exec('ALTER TABLE users ADD COLUMN verify_token_expires TEXT');
+}
+
+// Migration for databases created before question-type / trick / root-cause
+// tagging was added. SQLite's ALTER TABLE ADD COLUMN can't attach a CHECK
+// constraint retroactively, so these are validated at the application layer
+// instead (see server/utils/validators.js) for upgraded databases.
+const questionColumns = new Set(db.prepare('PRAGMA table_info(questions)').all().map((c) => c.name));
+if (!questionColumns.has('question_type')) {
+  db.exec("ALTER TABLE questions ADD COLUMN question_type TEXT NOT NULL DEFAULT 'Direct'");
+}
+if (!questionColumns.has('hacked_trick_used')) {
+  db.exec("ALTER TABLE questions ADD COLUMN hacked_trick_used TEXT NOT NULL DEFAULT ''");
+}
+// Runs every startup regardless of whether the column pre-existed (fresh
+// install) or was just added above (upgrade) — CREATE INDEX IF NOT EXISTS
+// is cheap and idempotent either way.
+db.exec('CREATE INDEX IF NOT EXISTS idx_questions_type ON questions(question_type)');
+
+const progressColumns = new Set(db.prepare('PRAGMA table_info(progress)').all().map((c) => c.name));
+if (!progressColumns.has('root_cause_tag')) {
+  db.exec('ALTER TABLE progress ADD COLUMN root_cause_tag TEXT');
 }
 
 module.exports = db;
