@@ -231,6 +231,12 @@ function refreshFilters() {
   questions.forEach((m) => { if (m.month) monthMap.set(m.monthSlug, m.month); });
   monthSel.innerHTML = '<option value="">All months</option>' + [...monthMap.entries()].map(([slug, label]) => `<option value="${escapeHtml(slug)}">${escapeHtml(label)}</option>`).join('');
   monthSel.value = currentMonth;
+
+  const qtypeSel = document.getElementById('f-qtype');
+  const currentQtype = qtypeSel.value;
+  const qtypes = QUESTION_TYPES.filter((t) => questions.some((m) => (m.questionType || 'Direct') === t));
+  qtypeSel.innerHTML = '<option value="">All types</option>' + qtypes.map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+  qtypeSel.value = currentQtype;
 }
 function updateTopicOptions() {
   const subj = document.getElementById('f-subject').value;
@@ -239,18 +245,41 @@ function updateTopicOptions() {
   const topics = [...new Set(questions.filter((m) => !subj || m.subject === subj).map((m) => m.topic))].sort();
   topicSel.innerHTML = '<option value="">All topics</option>' + topics.map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
   topicSel.value = current;
+  updateSubtopicOptions();
+}
+function updateSubtopicOptions() {
+  const subj = document.getElementById('f-subject').value;
+  const topic = document.getElementById('f-topic').value;
+  const subtopicSel = document.getElementById('f-subtopic');
+  const current = subtopicSel.value;
+  const subtopics = [...new Set(
+    questions
+      .filter((m) => (!subj || m.subject === subj) && (!topic || m.topic === topic) && m.subtopic)
+      .map((m) => m.subtopic)
+  )].sort();
+  subtopicSel.innerHTML = '<option value="">All sub-topics</option>' + subtopics.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+  subtopicSel.value = current;
 }
 document.getElementById('f-subject').addEventListener('change', updateTopicOptions);
+document.getElementById('f-topic').addEventListener('change', updateSubtopicOptions);
 
 document.getElementById('start-btn').addEventListener('click', () => {
   const subj = document.getElementById('f-subject').value;
   const topic = document.getElementById('f-topic').value;
+  const subtopic = document.getElementById('f-subtopic').value;
   const monthSlugFilter = document.getElementById('f-month').value;
+  const qtype = document.getElementById('f-qtype').value;
   const mode = document.getElementById('f-mode').value;
   const today = new Date();
   const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 
-  let pool = questions.filter((m) => (!subj || m.subject === subj) && (!topic || m.topic === topic) && (!monthSlugFilter || m.monthSlug === monthSlugFilter));
+  let pool = questions.filter((m) =>
+    (!subj || m.subject === subj) &&
+    (!topic || m.topic === topic) &&
+    (!subtopic || m.subtopic === subtopic) &&
+    (!monthSlugFilter || m.monthSlug === monthSlugFilter) &&
+    (!qtype || (m.questionType || 'Direct') === qtype)
+  );
   if (mode === 'unattempted') pool = pool.filter((m) => m.progress.attempts === 0);
   if (mode === 'wrong') pool = pool.filter((m) => m.progress.lastCorrect === false);
   if (mode === 'review') pool = pool.filter((m) => m.progress.marked);
