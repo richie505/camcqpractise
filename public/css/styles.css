@@ -76,8 +76,8 @@ td.q-text{ max-width:260px; }
 .question-card{ background:var(--card); border:1px solid var(--line); border-radius:8px; padding:26px; position:relative; }
 .question-card::before{ content:''; position:absolute; top:14px; right:14px; width:34px; height:34px; border:2px solid var(--mustard); border-radius:50%; opacity:0.5; }
 .qmeta{ font-family:var(--font-mono); font-size:11.5px; color:var(--muted); margin-bottom:10px; letter-spacing:0.5px;}
-.qtext{ font-family:var(--font-display); font-size:18px; line-height:1.5; margin-bottom:20px; padding-right:40px;}
-.option{ display:block; width:100%; text-align:left; background:#fff; border:1px solid var(--line); border-radius:5px; padding:12px 14px; margin-bottom:9px; font-size:14.5px; cursor:pointer; transition:all .15s ease; }
+.qtext{ font-family:var(--font-display); font-size:18px; line-height:1.5; margin-bottom:20px; padding-right:40px; white-space:pre-line; }
+.option{ display:block; width:100%; text-align:left; background:#fff; border:1px solid var(--line); border-radius:5px; padding:12px 14px; margin-bottom:9px; font-size:14.5px; cursor:pointer; transition:all .15s ease; white-space:pre-line; }
 .option:hover:not(:disabled){ border-color:var(--mustard); transform:translateX(2px); }
 .option.correct{ background:#e7f0ea; border-color:var(--correct); color:var(--correct); font-weight:600; animation:optionReveal .25s ease; }
 .option.wrong{ background:#f4e5e1; border-color:var(--wrong); color:var(--wrong); font-weight:600; animation:optionReveal .25s ease; }
@@ -86,7 +86,7 @@ td.q-text{ max-width:260px; }
 .option:disabled:hover{ transform:none; }
 .explanation{
   margin-top:0; padding:0 16px; background:#fbf7ee; border-left:3px solid transparent; border-radius:0 4px 4px 0;
-  font-size:13.8px; line-height:1.55; max-height:0; overflow:hidden;
+  font-size:13.8px; line-height:1.55; max-height:0; overflow:hidden; white-space:pre-line;
   transition:max-height .35s ease, margin-top .35s ease, padding .35s ease, border-color .2s ease;
 }
 .explanation.show{ max-height:600px; margin-top:16px; padding:14px 16px; border-left-color:var(--mustard); }
