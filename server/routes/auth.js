@@ -72,7 +72,7 @@ router.post('/register', authLimiter, async (req, res) => {
   const existing = findByEmailStmt.get(email.toLowerCase());
   if (existing) return res.status(409).json({ error: 'An account with that email already exists.' });
 
-  const goal = Number.isInteger(dailyGoal) && dailyGoal > 0 && dailyGoal <= 500 ? dailyGoal : 15;
+  const goal = Number.isInteger(dailyGoal) && dailyGoal > 0 && dailyGoal <= 100000 ? dailyGoal : 15;
   const isFirstUser = countUsersStmt.get().n === 0;
   const role = isFirstUser ? 'admin' : 'user';
   const hash = bcrypt.hashSync(password, 12);
@@ -161,7 +161,7 @@ router.put('/profile', requireAuth, (req, res) => {
   const { name, dailyGoal } = req.body || {};
   const current = findByIdStmt.get(req.user.id);
   const newName = isNonEmptyString(name, 100) ? name.trim() : current.name;
-  const newGoal = Number.isInteger(dailyGoal) && dailyGoal > 0 && dailyGoal <= 500 ? dailyGoal : current.daily_goal;
+  const newGoal = Number.isInteger(dailyGoal) && dailyGoal > 0 && dailyGoal <= 100000 ? dailyGoal : current.daily_goal;
   db.prepare('UPDATE users SET name = ?, daily_goal = ? WHERE id = ?').run(newName, newGoal, req.user.id);
   res.json({ user: findByIdStmt.get(req.user.id) });
 });
