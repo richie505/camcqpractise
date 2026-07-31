@@ -32,6 +32,112 @@ function difficultyTagClass(diff) {
   return 'diff-medium';
 }
 
+// ---------- lenient JSON parsing for pasted/uploaded bulk-import batches ----------
+//
+// LLM-generated and hand-typed batches routinely contain a handful of
+// near-JSON mistakes — a quoted phrase inside a question ("Mound of the
+// Dead.") whose inner quotes weren't escaped, a trailing comma left over
+// from reordering an array, a raw line break pasted straight from a doc
+// instead of \n, or curly "smart" quotes from a word processor standing in
+// for the real delimiters. Rather than making the user hunt for a stray
+// character by column number, try a plain parse first and only fall back to
+// a single string-aware repair pass — which tracks whether it's inside a
+// JSON string so it never mangles legitimate content — when that fails.
+
+function repairAndParseJSON(raw) {
+  let text = raw.charCodeAt(0) === 0xFEFF ? raw.slice(1) : raw;
+
+  try {
+    return { data: JSON.parse(text), fixes: [], error: null, finalText: text };
+  } catch (e) {
+    // fall through to the repair pass below
+  }
+
+  // Smart quotes are only a problem when they stand in for a JSON delimiter
+  // (usually the whole file got auto-"curly-fied" by a word processor).
+  // Swapping them for straight quotes everywhere is safe here because this
+  // branch only runs after a plain parse already failed, and the result is
+  // re-validated by JSON.parse below plus a preview the user reviews before
+  // confirming import.
+  let smartQuoteFixCount = 0;
+  text = text.replace(/[“”]/g, () => { smartQuoteFixCount++; return '"'; });
+  text = text.replace(/[‘’]/g, "'");
+
+  let quoteFixCount = 0;
+  let commaFixCount = 0;
+  let controlCharFixCount = 0;
+  let out = '';
+  let inString = false;
+  let escapeNext = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+
+    if (!inString) {
+      if (ch === '"') { inString = true; escapeNext = false; out += ch; continue; }
+      if (ch === ',') {
+        let j = i + 1;
+        while (j < text.length && /\s/.test(text[j])) j++;
+        if (text[j] === '}' || text[j] === ']') { commaFixCount++; continue; } // drop trailing comma
+      }
+      out += ch;
+      continue;
+    }
+
+    // inString
+    if (escapeNext) { out += ch; escapeNext = false; continue; }
+    if (ch === '\\') { out += ch; escapeNext = true; continue; }
+    if (ch === '"') {
+      // Decide whether this is the real closing quote or an unescaped quote
+      // embedded in the text (e.g. quoting a phrase): a real closing quote
+      // is followed (after whitespace) by a structural character.
+      let j = i + 1;
+      while (j < text.length && /\s/.test(text[j])) j++;
+      const nextCh = text[j];
+      if (nextCh === undefined || ',:]}'.includes(nextCh)) {
+        out += ch;
+        inString = false;
+      } else {
+        out += '\\"';
+        quoteFixCount++;
+      }
+      continue;
+    }
+    if (ch === '\n') { out += '\\n'; controlCharFixCount++; continue; }
+    if (ch === '\r') { controlCharFixCount++; continue; } // paired with the \n above
+    if (ch === '\t') { out += '\\t'; controlCharFixCount++; continue; }
+    out += ch;
+  }
+
+  const fixes = [];
+  if (smartQuoteFixCount) fixes.push(`${smartQuoteFixCount} curly "smart" quote${smartQuoteFixCount > 1 ? 's' : ''}`);
+  if (quoteFixCount) fixes.push(`${quoteFixCount} unescaped quote${quoteFixCount > 1 ? 's' : ''} inside text`);
+  if (commaFixCount) fixes.push(`${commaFixCount} trailing comma${commaFixCount > 1 ? 's' : ''}`);
+  if (controlCharFixCount) fixes.push(`${controlCharFixCount} raw line break/tab${controlCharFixCount > 1 ? 's' : ''} inside text`);
+
+  try {
+    return { data: JSON.parse(out), fixes, error: null, finalText: out };
+  } catch (e) {
+    return { data: null, fixes, error: e, finalText: out };
+  }
+}
+
+// Turns a "... at position N" JSON.parse error into a line/column plus a
+// short snippet with a caret, so the user can find the exact spot instead
+// of counting characters by hand.
+function locateJsonErrorContext(text, message) {
+  const m = /position (\d+)/.exec(message);
+  if (!m) return null;
+  const pos = parseInt(m[1], 10);
+  const before = text.slice(0, pos);
+  const line = before.split('\n').length;
+  const lastNL = before.lastIndexOf('\n');
+  const col = pos - lastNL;
+  const start = Math.max(0, pos - 40);
+  const end = Math.min(text.length, pos + 40);
+  return { line, col, snippet: text.slice(start, end), caretPos: pos - start };
+}
+
 // ---------- API wrapper ----------
 
 async function api(path, { method = 'GET', body } = {}) {
@@ -729,10 +835,11 @@ function createQuestionManager(cfg) {
   // chunks so a 50,000-question batch doesn't need one giant request.
   const IMPORT_CHUNK_SIZE = 2000;
 
-  function showParsedPreview(arr) {
+  function showParsedPreview(arr, fixNote) {
     const previewBox = document.getElementById(cfg.bulkPreviewId);
     state.pendingImport = arr;
-    previewBox.innerHTML = `<div class="preview-box">Parsed <strong>${arr.length}</strong> item(s)${arr.length > IMPORT_CHUNK_SIZE ? ` — will import in ${Math.ceil(arr.length / IMPORT_CHUNK_SIZE)} batches of up to ${IMPORT_CHUNK_SIZE}` : ''}. Click confirm to validate against your existing questions and import.
+    const noteHtml = fixNote ? `<div class="preview-box" style="margin-bottom:8px;">⚠ ${fixNote}</div>` : '';
+    previewBox.innerHTML = `${noteHtml}<div class="preview-box">Parsed <strong>${arr.length}</strong> item(s)${arr.length > IMPORT_CHUNK_SIZE ? ` — will import in ${Math.ceil(arr.length / IMPORT_CHUNK_SIZE)} batches of up to ${IMPORT_CHUNK_SIZE}` : ''}. Click confirm to validate against your existing questions and import.
       <br><button class="primary small" id="${cfg.bulkConfirmId}" style="margin-top:14px;">Confirm import</button></div>`;
     document.getElementById(cfg.bulkConfirmId).addEventListener('click', runImport);
   }
@@ -744,11 +851,29 @@ function createQuestionManager(cfg) {
   function parseAndPreview(raw) {
     const previewBox = document.getElementById(cfg.bulkPreviewId);
     if (!raw) { previewBox.innerHTML = ''; state.pendingImport = null; return; }
-    let arr;
-    try { arr = JSON.parse(raw); }
-    catch (e) { showParseError(`Invalid JSON — couldn't parse the batch. Check for a missing comma or bracket. Detail: ${escapeHtml(e.message)}`); return; }
-    if (!Array.isArray(arr)) { showParseError('The JSON needs to be an array (starting with <code>[</code>), not a single object.'); return; }
-    showParsedPreview(arr);
+
+    const { data, fixes, error, finalText } = repairAndParseJSON(raw);
+
+    if (error) {
+      const ctx = locateJsonErrorContext(finalText, error.message);
+      let detail = escapeHtml(error.message);
+      if (ctx) {
+        const marker = ' '.repeat(ctx.caretPos) + '^';
+        detail += `<pre style="white-space:pre-wrap;word-break:break-all;background:rgba(127,127,127,0.15);padding:8px;border-radius:4px;margin-top:8px;">${escapeHtml(ctx.snippet)}\n${marker}</pre>`;
+      }
+      showParseError(`Invalid JSON — couldn't parse the batch, even after auto-fixing common issues (unescaped quotes, trailing commas, curly quotes, raw line breaks). Check for a missing comma, an unmatched bracket, or single quotes used instead of double quotes near the marker below.<br>Detail: ${detail}`);
+      return;
+    }
+    if (!Array.isArray(data)) { showParseError('The JSON needs to be an array (starting with <code>[</code>), not a single object.'); return; }
+
+    let fixNote = null;
+    if (fixes.length) {
+      // Reflect the corrected text back into the input so the user can see
+      // exactly what changed (and re-copy it) before confirming import.
+      document.getElementById(cfg.bulkInputId).value = finalText;
+      fixNote = `Auto-corrected ${fixes.join(', ')} before parsing — review the corrected text above before confirming.`;
+    }
+    showParsedPreview(data, fixNote);
   }
 
   async function runImport() {
