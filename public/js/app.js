@@ -939,14 +939,26 @@ function createQuestionManager(cfg) {
     reader.readAsText(file);
   });
   document.getElementById(cfg.bulkInputId).addEventListener('input', () => {
-    if (state.pendingImport) { state.pendingImport = null; document.getElementById(cfg.bulkPreviewId).innerHTML = '<div class="preview-box">Batch changed — click Validate batch again.</div>'; }
+    const preview = document.getElementById(cfg.bulkPreviewId);
+    if (state.pendingImport || preview.innerHTML) {
+      state.pendingImport = null;
+      preview.innerHTML = '<div class="preview-box">Batch changed — click Validate batch again.</div>';
+    }
   });
 
   document.getElementById(cfg.searchId).addEventListener('input', () => { page = 0; render(); });
   document.getElementById(cfg.prevBtnId).addEventListener('click', () => { page--; render(); });
   document.getElementById(cfg.nextBtnId).addEventListener('click', () => { page++; render(); });
 
-  return { render };
+  // Clears a stale "N imported..." (or error) message left over in the
+  // bulk-import preview box from a previous batch — called after actions
+  // that make the old result text misleading, e.g. wiping the bank.
+  function resetBulkPreview() {
+    state.pendingImport = null;
+    document.getElementById(cfg.bulkPreviewId).innerHTML = '';
+  }
+
+  return { render, resetBulkPreview };
 }
 
 const mineManager = createQuestionManager({
@@ -982,12 +994,22 @@ armConfirm(document.getElementById('reset-review-btn'), async () => {
   catch (err) { toast(err.message, true); }
 });
 armConfirm(document.getElementById('wipe-mine-btn'), async () => {
-  try { await api('/questions/mine', { method: 'DELETE' }); await loadQuestions(); mineManager.render(); toast('Your questions were deleted'); }
-  catch (err) { toast(err.message, true); }
+  try {
+    await api('/questions/mine', { method: 'DELETE' });
+    await loadQuestions();
+    mineManager.render();
+    mineManager.resetBulkPreview();
+    toast('Your questions were deleted');
+  } catch (err) { toast(err.message, true); }
 });
 armConfirm(document.getElementById('wipe-shared-btn'), async () => {
-  try { await api('/admin/shared-bank', { method: 'DELETE' }); await loadQuestions(); sharedManager.render(); toast('Shared bank deleted'); }
-  catch (err) { toast(err.message, true); }
+  try {
+    await api('/admin/shared-bank', { method: 'DELETE' });
+    await loadQuestions();
+    sharedManager.render();
+    sharedManager.resetBulkPreview();
+    toast('Shared bank deleted');
+  } catch (err) { toast(err.message, true); }
 });
 
 function downloadJson(obj, filename) {
