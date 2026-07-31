@@ -241,8 +241,8 @@
       <p class="help">Paste an array of objects with this shape, then click Validate — nothing is saved until you confirm:<br>
       <code>[{"subject":"Polity","topic":"Elections","month":"Jul 2026","difficulty":"Medium","questionType":"Assertion-Reason","hackedTrickUsed":"Negative Rule 20: Authority Swap","question":"...","options":["A","B","C","D"],"correctIndex":0,"explanation":"...","source":"..."}]</code><br>
       <code>questionType</code> and <code>hackedTrickUsed</code> are optional — omit them and they default to "Direct" and blank.</p>
-      <label>Or upload a .json file (any size — large batches import automatically in chunks)</label>
-      <input type="file" id="bulk-file" accept="application/json,.json">
+      <label>Or upload one or more .json files (each a JSON array — any size, large batches import automatically in chunks)</label>
+      <input type="file" id="bulk-file" accept="application/json,.json" multiple>
       <textarea id="bulk-input" rows="8" placeholder="...or paste a JSON array here"></textarea>
       <label class="review-toggle mt-10"><input type="checkbox" id="skip-dupes-check" checked> Skip questions that look like duplicates of ones I already have</label>
       <button class="primary" id="bulk-validate-btn">Validate batch</button>
@@ -342,8 +342,8 @@
     <div class="card">
       <h3>Bulk import to shared bank (JSON)</h3>
       <p class="help">Same shape as the personal import. Everyone will see these once imported.</p>
-      <label>Or upload a .json file (any size — large batches import automatically in chunks)</label>
-      <input type="file" id="adm-bulk-file" accept="application/json,.json">
+      <label>Or upload one or more .json files (each a JSON array — any size, large batches import automatically in chunks)</label>
+      <input type="file" id="adm-bulk-file" accept="application/json,.json" multiple>
       <textarea id="adm-bulk-input" rows="8" placeholder="...or paste a JSON array here"></textarea>
       <label class="review-toggle mt-10"><input type="checkbox" id="adm-skip-dupes-check" checked> Skip likely duplicates</label>
       <button class="primary" id="adm-bulk-validate-btn">Validate batch</button>

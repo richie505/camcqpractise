@@ -931,12 +931,53 @@ function createQuestionManager(cfg) {
     parseAndPreview(raw);
   });
   document.getElementById(cfg.bulkFileId).addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => parseAndPreview(String(reader.result || '').trim());
-    reader.onerror = () => showParseError("Couldn't read that file.");
-    reader.readAsText(file);
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+
+    const readOne = (file) => new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve({ name: file.name, text: String(reader.result || '').trim() });
+      reader.onerror = () => resolve({ name: file.name, text: null });
+      reader.readAsText(file);
+    });
+
+    // A single file keeps the exact existing behaviour (rich line/column
+    // error display, auto-fixed text reflected back into the textarea).
+    if (files.length === 1) {
+      readOne(files[0]).then(({ text }) => {
+        if (text === null) { showParseError("Couldn't read that file."); return; }
+        parseAndPreview(text);
+      });
+      return;
+    }
+
+    // Multiple files: each must independently be a JSON array (auto-repair
+    // still applies per file). Combine everything that parses into one
+    // batch and report which files, if any, failed — one bad file
+    // shouldn't block importing the rest.
+    Promise.all(files.map(readOne)).then((results) => {
+      const combined = [];
+      const errors = [];
+      let totalFixCount = 0;
+
+      results.forEach(({ name, text }) => {
+        if (text === null) { errors.push({ name, message: "Couldn't read the file." }); return; }
+        if (!text) { errors.push({ name, message: 'Empty file.' }); return; }
+        const { data, fixes, error } = repairAndParseJSON(text);
+        if (error) { errors.push({ name, message: error.message }); return; }
+        if (!Array.isArray(data)) { errors.push({ name, message: 'Must be a JSON array, not a single object.' }); return; }
+        combined.push(...data);
+        totalFixCount += fixes.length;
+      });
+
+      const okCount = files.length - errors.length;
+      let note = `Loaded <strong>${okCount}</strong> of <strong>${files.length}</strong> file(s)${errors.length ? `, <strong>${errors.length}</strong> failed` : ''}.`;
+      if (totalFixCount > 0) note += ` Auto-corrected ${totalFixCount} formatting issue(s) across the file(s).`;
+      if (errors.length) note += errors.map((f) => `<br>${escapeHtml(f.name)}: ${escapeHtml(f.message)}`).join('');
+
+      if (combined.length === 0) { showParseError(note); return; }
+      showParsedPreview(combined, note);
+    });
   });
   document.getElementById(cfg.bulkInputId).addEventListener('input', () => {
     const preview = document.getElementById(cfg.bulkPreviewId);
