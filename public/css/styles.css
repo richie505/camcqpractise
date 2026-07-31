@@ -147,6 +147,49 @@ code{ background:var(--paper); padding:1px 5px; border-radius:3px; font-size:12p
 .auth-form{ display:none; }
 .auth-form.active{ display:block; }
 
+/* ---------- CSP-safe replacements for inline style="" ----------
+   The server sends a strict `style-src 'self'` CSP (see server/index.js),
+   which silently drops every HTML style="" attribute — the browser parses
+   it into the DOM but never applies it, and el.style.* reads back empty.
+   JS-set `el.style.prop = value` is NOT affected (only markup-parsed
+   inline styles are), so dynamic values (bar widths, --pct) are set that
+   way in app.js; everything static lives here as real classes instead. */
+.hidden{ display:none; }
+.text-center{ text-align:center; }
+.big-icon{ font-size:38px; margin-bottom:6px; }
+.goal-progress-text{ font-size:13.5px; color:var(--muted); }
+.goal-input{ max-width:120px; }
+.tag.wrong{ border-color:var(--wrong); color:var(--wrong); }
+.inline-group.wrap{ flex-wrap:wrap; gap:10px; }
+.inline-group.between{ margin-top:10px; justify-content:space-between; }
+.inline-group button{ margin:0; }
+.inline-group > .help{ margin-top:0; }
+
+/* Per-row action buttons inside a data table (e.g. Registered users) — a
+   separate class from .inline-group because that one is deliberately set
+   to wrap on narrow screens (see the mobile media query below), which is
+   right for standalone button rows but turns a compact table row into a
+   tall vertical stack. This one always stays a single non-wrapping line;
+   the table's own .table-scroll handles overflow horizontally instead. */
+.action-cell{ display:flex; gap:6px; align-items:center; flex-wrap:nowrap; }
+.action-cell button{ white-space:nowrap; margin:0; }
+.mt-0{ margin-top:0; }
+.mt-6{ margin-top:6px; }
+.mt-8{ margin-top:8px; }
+.mt-10{ margin-top:10px; }
+.mt-12{ margin-top:12px; }
+.mt-14{ margin-top:14px; }
+.mt-16{ margin-top:16px; }
+.mt-22{ margin-top:22px; }
+.mb-6{ margin-bottom:6px; }
+.mb-8{ margin-bottom:8px; }
+.m-0{ margin:0; }
+.full-width{ width:100%; margin-left:0; }
+.detail-row{ padding:10px 0; }
+.list-row{ padding:6px 0; border-bottom:1px solid var(--line); }
+.code-snippet{ white-space:pre-wrap; word-break:break-all; background:rgba(127,127,127,0.15); padding:8px; border-radius:4px; margin-top:8px; }
+.review-item{ padding:8px 0; border-bottom:1px solid var(--line); font-size:13.5px; }
+
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .option:focus-visible{
   outline:2px solid var(--mustard-deep); outline-offset:2px;
 }
@@ -186,6 +229,8 @@ nav.bottom-tabs button.active{ opacity:1; background:rgba(201,138,43,0.18); colo
   .inline-group{ flex-wrap:wrap; }
   .qfooter{ flex-direction:column; align-items:flex-start; }
   .qfooter button.primary{ width:100%; }
+  .action-cell{ flex-wrap:nowrap; }
+  .action-cell button.ghost{ min-height:auto; padding:6px 10px; font-size:12px; }
 }
 @media (prefers-reduced-motion: reduce){
   *, *::before, *::after{

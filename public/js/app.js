@@ -184,7 +184,7 @@ async function api(path, { method = 'GET', body } = {}) {
 })();
 
 function showAuthScreen() {
-  document.getElementById('app-header').style.display = 'none';
+  document.getElementById('app-header').classList.add('hidden');
   document.getElementById('bottom-tabs').classList.remove('authed');
   document.querySelectorAll('.panel').forEach((p) => p.classList.remove('active'));
   document.getElementById('panel-auth').classList.add('active');
@@ -192,14 +192,14 @@ function showAuthScreen() {
 }
 
 function showAuthTabs() {
-  document.getElementById('verify-pending').style.display = 'none';
-  document.getElementById('auth-tabs-wrap').style.display = 'block';
+  document.getElementById('verify-pending').classList.add('hidden');
+  document.getElementById('auth-tabs-wrap').classList.remove('hidden');
 }
 
 function showVerifyPending(email) {
-  document.getElementById('auth-tabs-wrap').style.display = 'none';
+  document.getElementById('auth-tabs-wrap').classList.add('hidden');
   const pending = document.getElementById('verify-pending');
-  pending.style.display = 'block';
+  pending.classList.remove('hidden');
   pending.dataset.email = email || '';
   document.getElementById('verify-pending-text').textContent = email
     ? `We've sent a confirmation link to ${email}. Click it to activate your account.`
@@ -207,10 +207,10 @@ function showVerifyPending(email) {
 }
 
 async function enterApp() {
-  document.getElementById('app-header').style.display = 'flex';
+  document.getElementById('app-header').classList.remove('hidden');
   const isAdmin = currentUser.role === 'admin';
-  document.getElementById('nav-admin-top').style.display = isAdmin ? '' : 'none';
-  document.getElementById('nav-admin-bottom').style.display = isAdmin ? '' : 'none';
+  document.getElementById('nav-admin-top').classList.toggle('hidden', !isAdmin);
+  document.getElementById('nav-admin-bottom').classList.toggle('hidden', !isAdmin);
   document.getElementById('bottom-tabs').classList.add('authed');
   updateWhoAmI();
   buildOptInputs('opt-inputs', 'correct-opt');
@@ -310,7 +310,7 @@ function gotoPanel(name) {
   if (name === 'dashboard') refreshDashboard();
   if (name === 'practice') refreshFilters();
   if (name === 'myquestions') mineManager.render();
-  if (name === 'admin' && currentUser?.role === 'admin') { sharedManager.render(); loadAnalytics(); loadUsers(); }
+  if (name === 'admin' && currentUser?.role === 'admin') { sharedManager.render(); loadAnalytics(); loadStats(); loadUsers(); }
 }
 
 // ---------- load questions ----------
@@ -418,20 +418,21 @@ function renderQuestion() {
 
   area.innerHTML = `
     <div class="progress-strip">Question ${session.idx + 1} of ${session.queue.length}</div>
-    <div class="session-bar-track"><div class="session-bar-fill" style="width:${sessionPct}%"></div></div>
+    <div class="session-bar-track"><div class="session-bar-fill" id="session-bar-fill"></div></div>
     <div class="question-card">
       <div class="qmeta">${escapeHtml(m.subject)} · ${escapeHtml(m.topic)}${m.subtopic ? ' · ' + escapeHtml(m.subtopic) : ''}${m.month ? ' · ' + escapeHtml(m.month) : ''}${m.source ? ' · ' + escapeHtml(m.source) : ''}${m.questionType && m.questionType !== 'Direct' ? ` · <span class="tag">${escapeHtml(m.questionType)}</span>` : ''}${m.isShared ? ' · <span class="tag shared">shared</span>' : ''}</div>
       <div class="qtext">${escapeHtml(m.question)}</div>
       <div id="opts-wrap"></div>
       <div class="explanation" id="expl-box"></div>
       <div class="srs-note" id="srs-note"></div>
-      <div id="rootcause-wrap" style="display:none;"></div>
+      <div id="rootcause-wrap" class="hidden"></div>
       <div class="qfooter">
         <label class="review-toggle"><input type="checkbox" id="mark-review" ${m.progress.marked ? 'checked' : ''}> Mark for review</label>
-        <button class="primary" id="next-btn" style="margin-top:0; display:none;">Next question →</button>
+        <button class="primary mt-0 hidden" id="next-btn">Next question →</button>
       </div>
     </div>
   `;
+  document.getElementById('session-bar-fill').style.width = sessionPct + '%';
 
   const optsWrap = document.getElementById('opts-wrap');
   m.options.forEach((opt, i) => {
@@ -450,7 +451,7 @@ function renderQuestion() {
         const trickHtml = m.hackedTrickUsed ? `<div class="trick-line">💡 <strong>Trick used:</strong> ${escapeHtml(m.hackedTrickUsed)}</div>` : '';
         document.getElementById('expl-box').innerHTML = explHtml + trickHtml;
         document.getElementById('expl-box').classList.add('show');
-        document.getElementById('next-btn').style.display = 'inline-block';
+        document.getElementById('next-btn').classList.remove('hidden');
         document.getElementById('srs-note').textContent = `Next review suggested: ${result.dueDate}`;
 
         m.progress.attempts++;
@@ -460,9 +461,9 @@ function renderQuestion() {
 
         if (!result.correct) {
           const wrap = document.getElementById('rootcause-wrap');
-          wrap.style.display = 'block';
+          wrap.classList.remove('hidden');
           wrap.innerHTML = `
-            <label style="margin-top:14px;">Why did you miss this?</label>
+            <label class="mt-14">Why did you miss this?</label>
             <select id="rootcause-select">
               <option value="">— Tag the reason —</option>
               ${ROOT_CAUSE_TAGS.map((t) => `<option value="${escapeHtml(t)}" ${m.progress.rootCauseTag === t ? 'selected' : ''}>${escapeHtml(t)}</option>`).join('')}
@@ -550,7 +551,8 @@ async function refreshDashboard(quiet) {
   d.subjectBreakdown.forEach((s) => {
     const row = document.createElement('div');
     row.className = 'bar-row';
-    row.innerHTML = `<div class="lbl">${escapeHtml(s.subject)}</div><div class="bar-track"><div class="bar-fill" style="width:${s.accuracyPct || 0}%"></div></div><div class="bar-pct">${s.accuracyPct === null ? '–' : s.accuracyPct + '%'}</div>`;
+    row.innerHTML = `<div class="lbl">${escapeHtml(s.subject)}</div><div class="bar-track"><div class="bar-fill"></div></div><div class="bar-pct">${s.accuracyPct === null ? '–' : s.accuracyPct + '%'}</div>`;
+    row.querySelector('.bar-fill').style.width = (s.accuracyPct || 0) + '%';
     barsWrap.appendChild(row);
   });
 
@@ -560,7 +562,8 @@ async function refreshDashboard(quiet) {
   d.questionTypeBreakdown.forEach((s) => {
     const row = document.createElement('div');
     row.className = 'bar-row';
-    row.innerHTML = `<div class="lbl">${escapeHtml(s.questionType)}</div><div class="bar-track"><div class="bar-fill" style="width:${s.accuracyPct || 0}%"></div></div><div class="bar-pct">${s.accuracyPct === null ? '–' : s.accuracyPct + '%'}</div>`;
+    row.innerHTML = `<div class="lbl">${escapeHtml(s.questionType)}</div><div class="bar-track"><div class="bar-fill"></div></div><div class="bar-pct">${s.accuracyPct === null ? '–' : s.accuracyPct + '%'}</div>`;
+    row.querySelector('.bar-fill').style.width = (s.accuracyPct || 0) + '%';
     qtypeWrap.appendChild(row);
   });
 
@@ -574,7 +577,8 @@ async function refreshDashboard(quiet) {
       const pct = Math.round((r.count / rootCauseTotal) * 100);
       const row = document.createElement('div');
       row.className = 'bar-row';
-      row.innerHTML = `<div class="lbl">${escapeHtml(r.tag)}</div><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div><div class="bar-pct">${r.count}</div>`;
+      row.innerHTML = `<div class="lbl">${escapeHtml(r.tag)}</div><div class="bar-track"><div class="bar-fill"></div></div><div class="bar-pct">${r.count}</div>`;
+      row.querySelector('.bar-fill').style.width = pct + '%';
       rootCauseWrap.appendChild(row);
     });
   }
@@ -585,7 +589,7 @@ async function refreshDashboard(quiet) {
   if (d.reviewList.length === 0) listWrap.innerHTML = '<div class="help">Nothing marked for review yet — mark tricky questions while practicing.</div>';
   d.reviewList.forEach((r) => {
     const div = document.createElement('div');
-    div.style.cssText = 'padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px;';
+    div.className = 'review-item';
     div.innerHTML = `<span class="qcode">${escapeHtml(r.subject)}</span> — ${escapeHtml(r.question)}`;
     listWrap.appendChild(div);
   });
@@ -650,13 +654,13 @@ function collectOptInputs(containerId, radioName) {
 
 // ---------- generic confirm-armed button ----------
 
-function armConfirm(btn, action) {
+function armConfirm(btn, action, confirmText) {
   let armed = false, timer = null;
   btn.addEventListener('click', async () => {
     if (!armed) {
       armed = true;
       btn.dataset.originalText = btn.textContent;
-      btn.textContent = 'Click again to confirm';
+      btn.textContent = confirmText || 'Click again to confirm';
       btn.classList.add('confirm-armed');
       timer = setTimeout(() => { armed = false; btn.textContent = btn.dataset.originalText; btn.classList.remove('confirm-armed'); }, 4000);
     } else {
@@ -760,7 +764,7 @@ function createQuestionManager(cfg) {
         <div><label>Trick used (optional)</label><input type="text" id="edit-trick-${id}" value="${escapeHtml(full.hackedTrickUsed || '')}"></div>
       </div>
       <button class="primary small" id="edit-save-${id}">Save changes</button>
-      <button class="ghost" id="edit-cancel-${id}" style="margin-top:16px;">Cancel</button>
+      <button class="ghost mt-16" id="edit-cancel-${id}">Cancel</button>
     </div></td>`;
     document.querySelector(`[data-edit="${id}"]`).closest('tr').after(tr);
     buildOptInputs(editOptsId, editRadioName, full);
@@ -796,7 +800,7 @@ function createQuestionManager(cfg) {
     const tr = document.createElement('tr');
     tr.className = 'history-row';
     tr.dataset.for = id;
-    const versions = history.map((h, i) => `<div style="padding:6px 0;border-bottom:1px solid var(--line);"><strong>v${i + 1}</strong> (edited ${escapeHtml(h.editedOn)}): ${escapeHtml(h.question).slice(0, 100)}</div>`).join('');
+    const versions = history.map((h, i) => `<div class="list-row"><strong>v${i + 1}</strong> (edited ${escapeHtml(h.editedOn)}): ${escapeHtml(h.question).slice(0, 100)}</div>`).join('');
     tr.innerHTML = `<td colspan="5">${versions || 'No prior versions'}</td>`;
     document.querySelector(`[data-hist="${id}"]`).closest('tr').after(tr);
   }
@@ -838,9 +842,9 @@ function createQuestionManager(cfg) {
   function showParsedPreview(arr, fixNote) {
     const previewBox = document.getElementById(cfg.bulkPreviewId);
     state.pendingImport = arr;
-    const noteHtml = fixNote ? `<div class="preview-box" style="margin-bottom:8px;">⚠ ${fixNote}</div>` : '';
+    const noteHtml = fixNote ? `<div class="preview-box mb-8">⚠ ${fixNote}</div>` : '';
     previewBox.innerHTML = `${noteHtml}<div class="preview-box">Parsed <strong>${arr.length}</strong> item(s)${arr.length > IMPORT_CHUNK_SIZE ? ` — will import in ${Math.ceil(arr.length / IMPORT_CHUNK_SIZE)} batches of up to ${IMPORT_CHUNK_SIZE}` : ''}. Click confirm to validate against your existing questions and import.
-      <br><button class="primary small" id="${cfg.bulkConfirmId}" style="margin-top:14px;">Confirm import</button></div>`;
+      <br><button class="primary small mt-14" id="${cfg.bulkConfirmId}">Confirm import</button></div>`;
     document.getElementById(cfg.bulkConfirmId).addEventListener('click', runImport);
   }
 
@@ -859,7 +863,7 @@ function createQuestionManager(cfg) {
       let detail = escapeHtml(error.message);
       if (ctx) {
         const marker = ' '.repeat(ctx.caretPos) + '^';
-        detail += `<pre style="white-space:pre-wrap;word-break:break-all;background:rgba(127,127,127,0.15);padding:8px;border-radius:4px;margin-top:8px;">${escapeHtml(ctx.snippet)}\n${marker}</pre>`;
+        detail += `<pre class="code-snippet">${escapeHtml(ctx.snippet)}\n${marker}</pre>`;
       }
       showParseError(`Invalid JSON — couldn't parse the batch, even after auto-fixing common issues (unescaped quotes, trailing commas, curly quotes, raw line breaks). Check for a missing comma, an unmatched bracket, or single quotes used instead of double quotes near the marker below.<br>Detail: ${detail}`);
       return;
@@ -899,8 +903,8 @@ function createQuestionManager(cfg) {
       let html = `<div class="preview-box"><strong>${totals.added}</strong> imported, <strong>${totals.dupeCount}</strong> possible duplicate(s), <strong>${totals.invalidCount}</strong> invalid.`;
       const invalidShown = totals.invalid.slice(0, 20);
       const dupesShown = totals.dupes.slice(0, 20);
-      if (invalidShown.length) html += `<div style="margin-top:8px;">${invalidShown.map((e) => `<div class="err-item">Row ${e.index + 1}: ${escapeHtml(e.reasons.join(', '))}</div>`).join('')}</div>`;
-      if (dupesShown.length) html += `<div style="margin-top:8px;">${dupesShown.map((d) => `<div class="dup-item">Row ${d.index + 1} looks like a duplicate: "${escapeHtml(d.question.slice(0, 70))}${d.question.length > 70 ? '…' : ''}"</div>`).join('')}</div>`;
+      if (invalidShown.length) html += `<div class="mt-8">${invalidShown.map((e) => `<div class="err-item">Row ${e.index + 1}: ${escapeHtml(e.reasons.join(', '))}</div>`).join('')}</div>`;
+      if (dupesShown.length) html += `<div class="mt-8">${dupesShown.map((d) => `<div class="dup-item">Row ${d.index + 1} looks like a duplicate: "${escapeHtml(d.question.slice(0, 70))}${d.question.length > 70 ? '…' : ''}"</div>`).join('')}</div>`;
       html += '</div>';
       previewBox.innerHTML = html;
       document.getElementById(cfg.bulkInputId).value = '';
@@ -1028,10 +1032,202 @@ async function loadAnalytics() {
     });
   } catch (err) { toast(err.message, true); }
 }
+async function loadStats() {
+  try {
+    const s = await api('/admin/stats');
+    document.getElementById('stat-total-users').textContent = s.totalUsers;
+    document.getElementById('stat-total-admins').textContent = s.totalAdmins;
+    document.getElementById('stat-suspended-users').textContent = s.suspendedUsers;
+    document.getElementById('stat-total-questions').textContent = s.totalQuestions;
+    document.getElementById('stat-active-today').textContent = s.activeToday;
+    document.getElementById('stat-active-week').textContent = s.activeThisWeek;
+    document.getElementById('stat-total-attempts').textContent = s.totalAttempts;
+    document.getElementById('stat-question-split').textContent = `${s.sharedQuestions} / ${s.privateQuestions}`;
+
+    const wrap = document.getElementById('signup-bars');
+    wrap.innerHTML = '';
+    const max = Math.max(1, ...s.signupTrend.map((d) => d.count));
+    s.signupTrend.forEach((d) => {
+      const row = document.createElement('div');
+      row.className = 'bar-row';
+      row.innerHTML = `<div class="lbl">${escapeHtml(d.day.slice(5))}</div><div class="bar-track"><div class="bar-fill"></div></div><div class="bar-pct">${d.count}</div>`;
+      row.querySelector('.bar-fill').style.width = Math.round((d.count / max) * 100) + '%';
+      wrap.appendChild(row);
+    });
+  } catch (err) { toast(err.message, true); }
+}
+
+function userRowHtml(u) {
+  const isSelf = u.id === currentUser.id;
+  const statusTag = u.disabled
+    ? `<span class="tag wrong">Suspended</span>`
+    : `<span class="tag diff-easy">Active</span>`;
+  const roleTag = `<span class="tag${u.role === 'admin' ? ' shared' : ''}">${u.role}</span>`;
+
+  const actions = [`<button class="icon-btn" data-view-user="${u.id}" title="View activity & questions">👁</button>`];
+  if (!isSelf) {
+    actions.push(
+      `<button class="ghost small" data-role-toggle="${u.id}" data-next-role="${u.role === 'admin' ? 'user' : 'admin'}">${u.role === 'admin' ? 'Remove admin' : 'Make admin'}</button>`
+    );
+    actions.push(
+      `<button class="ghost small" data-suspend-toggle="${u.id}" data-next-disabled="${u.disabled ? '0' : '1'}">${u.disabled ? 'Reactivate' : 'Suspend'}</button>`
+    );
+    actions.push(
+      `<button class="ghost small" data-delete-user="${u.id}" data-question-total="${u.privateQuestionCount + u.sharedQuestionCount}">Delete</button>`
+    );
+  }
+
+  return `<tr data-user-row="${u.id}">
+    <td>${escapeHtml(u.name)}</td>
+    <td>${escapeHtml(u.email)}</td>
+    <td>${roleTag}</td>
+    <td>${statusTag}</td>
+    <td>${u.privateQuestionCount} priv / ${u.sharedQuestionCount} shared</td>
+    <td>${escapeHtml(u.lastActive || '—')}</td>
+    <td>${escapeHtml((u.created_at || '').slice(0, 10))}</td>
+    <td class="action-cell">${actions.join('')}</td>
+  </tr>`;
+}
+
 async function loadUsers() {
   const tbody = document.getElementById('users-table');
   try {
     const { users } = await api('/admin/users');
-    tbody.innerHTML = users.map((u) => `<tr><td>${escapeHtml(u.name)}</td><td>${escapeHtml(u.email)}</td><td><span class="tag">${u.role}</span></td><td>${escapeHtml((u.created_at || '').slice(0, 10))}</td></tr>`).join('');
+    tbody.innerHTML = users.map(userRowHtml).join('');
+
+    tbody.querySelectorAll('[data-view-user]').forEach((btn) =>
+      btn.addEventListener('click', () => toggleUserDetailRow(btn.dataset.viewUser))
+    );
+    tbody.querySelectorAll('[data-role-toggle]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await api(`/admin/users/${btn.dataset.roleToggle}/role`, { method: 'PUT', body: { role: btn.dataset.nextRole } });
+          toast('Role updated');
+          await loadUsers();
+        } catch (err) { toast(err.message, true); }
+      });
+    });
+    tbody.querySelectorAll('[data-suspend-toggle]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          const disabled = btn.dataset.nextDisabled === '1';
+          await api(`/admin/users/${btn.dataset.suspendToggle}/disabled`, { method: 'PUT', body: { disabled } });
+          toast(disabled ? 'User suspended' : 'User reactivated');
+          await loadUsers();
+        } catch (err) { toast(err.message, true); }
+      });
+    });
+    tbody.querySelectorAll('[data-delete-user]').forEach((btn) => {
+      const qTotal = btn.dataset.questionTotal;
+      armConfirm(
+        btn,
+        async () => {
+          try {
+            await api(`/admin/users/${btn.dataset.deleteUser}`, { method: 'DELETE' });
+            toast('User deleted');
+            await loadUsers();
+          } catch (err) { toast(err.message, true); }
+        },
+        qTotal > 0 ? `Confirm — also deletes ${qTotal} question(s)` : 'Click again to confirm'
+      );
+    });
   } catch (err) { toast(err.message, true); }
+}
+
+// Expandable per-user row: aggregate practice stats plus a moderation
+// table of their private questions (edit reuses the same full-record +
+// PUT/DELETE endpoints as the "mine"/"shared" bank managers — an admin
+// is already authorized to touch any question, see canEdit() server-side).
+async function toggleUserDetailRow(id) {
+  const existing = document.querySelector(`.user-detail-row[data-for="${id}"]`);
+  if (existing) { existing.remove(); return; }
+  await renderUserDetailRow(id);
+}
+
+// Unconditionally (re)builds the detail row — used both by the toggle
+// above and to refresh the moderation list in place after an edit.
+async function renderUserDetailRow(id) {
+  document.querySelectorAll('.user-detail-row').forEach((r) => r.remove());
+
+  let detail;
+  try { detail = await api(`/admin/users/${id}/detail`); } catch (err) { toast(err.message, true); return; }
+
+  const tr = document.createElement('tr');
+  tr.className = 'user-detail-row history-row';
+  tr.dataset.for = id;
+  const s = detail.stats;
+  const qRows = detail.privateQuestions
+    .map(
+      (q) => `<tr data-mod-row="${q.id}">
+        <td class="q-text">${escapeHtml(q.question)}${q.question.length >= 100 ? '…' : ''}</td>
+        <td>${escapeHtml(q.subject)} / ${escapeHtml(q.topic)}</td>
+        <td><span class="tag ${difficultyTagClass(q.difficulty)}">${q.difficulty}</span></td>
+        <td><button class="icon-btn" data-mod-edit="${q.id}" title="Edit">✎</button><button class="icon-btn danger" data-mod-del="${q.id}" title="Delete">✕</button></td>
+      </tr>`
+    )
+    .join('');
+
+  tr.innerHTML = `<td colspan="8">
+    <div class="detail-row">
+      <strong>${escapeHtml(detail.user.name)}</strong> — ${s.totalAttempts} attempts, ${s.accuracyPct === null ? '–' : s.accuracyPct + '%'} accuracy, ${s.streak}-day streak, ${s.markedCount} marked for review
+    </div>
+    ${
+      detail.privateQuestions.length
+        ? `<div class="table-scroll"><table><thead><tr><th>Question</th><th>Subject / Topic</th><th>Difficulty</th><th></th></tr></thead><tbody id="mod-table-${id}">${qRows}</tbody></table></div>`
+        : '<div class="help">This user has no private questions.</div>'
+    }
+  </td>`;
+  document.querySelector(`[data-user-row="${id}"]`).after(tr);
+
+  tr.querySelectorAll('[data-mod-del]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      try {
+        await api(`/questions/${btn.dataset.modDel}`, { method: 'DELETE' });
+        toast('Question deleted');
+        btn.closest('tr').remove();
+      } catch (err) { toast(err.message, true); }
+    });
+  });
+  tr.querySelectorAll('[data-mod-edit]').forEach((btn) => {
+    btn.addEventListener('click', () => openModerationEditRow(btn.dataset.modEdit, id));
+  });
+}
+
+async function openModerationEditRow(qId, userId) {
+  document.querySelectorAll('.mod-edit-row').forEach((r) => r.remove());
+  let full;
+  try { ({ question: full } = await api(`/questions/${qId}/full`)); } catch (err) { toast(err.message, true); return; }
+
+  const tr = document.createElement('tr');
+  tr.className = 'mod-edit-row';
+  const optsId = 'mod-opts-' + qId;
+  const radioName = 'mod-correct-' + qId;
+  tr.innerHTML = `<td colspan="4"><div class="edit-form">
+    <label>Question</label>
+    <textarea id="mod-question-${qId}" rows="2">${escapeHtml(full.question)}</textarea>
+    <label>Options — mark the correct one</label>
+    <div id="${optsId}"></div>
+    <label>Explanation</label>
+    <textarea id="mod-explanation-${qId}" rows="2">${escapeHtml(full.explanation)}</textarea>
+    <button class="primary small" id="mod-save-${qId}">Save changes</button>
+    <button class="ghost mt-16" id="mod-cancel-${qId}">Cancel</button>
+  </div></td>`;
+  document.querySelector(`[data-mod-row="${qId}"]`).after(tr);
+  buildOptInputs(optsId, radioName, full);
+
+  document.getElementById(`mod-cancel-${qId}`).addEventListener('click', () => tr.remove());
+  document.getElementById(`mod-save-${qId}`).addEventListener('click', async () => {
+    const { options, correctIndex } = collectOptInputs(optsId, radioName);
+    if (options.some((o) => !o)) { toast('Options cannot be blank', true); return; }
+    const body = {
+      question: document.getElementById(`mod-question-${qId}`).value.trim(),
+      options, correctIndex,
+      explanation: document.getElementById(`mod-explanation-${qId}`).value.trim(),
+    };
+    try {
+      await api(`/questions/${qId}`, { method: 'PUT', body });
+      toast('Question updated');
+      await renderUserDetailRow(userId); // refresh the moderation list with the new text
+    } catch (err) { toast(err.message, true); }
+  });
 }

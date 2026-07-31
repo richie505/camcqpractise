@@ -8,7 +8,7 @@
 </head>
 <body>
 
-<header id="app-header" style="display:none;">
+<header id="app-header" class="hidden">
   <div class="brand">
     <h1>Current Affairs Recall</h1>
     <span class="stamp">MCQ PRACTICE</span>
@@ -18,7 +18,7 @@
     <button data-panel="practice" class="active">Practice</button>
     <button data-panel="dashboard">Dashboard</button>
     <button data-panel="myquestions">My Questions</button>
-    <button data-panel="admin" id="nav-admin-top" style="display:none;">Admin</button>
+    <button data-panel="admin" id="nav-admin-top" class="hidden">Admin</button>
   </nav>
   <button class="logout-btn" id="logout-btn">Log out</button>
 </header>
@@ -28,16 +28,16 @@
   <!-- AUTH SCREEN -->
   <section class="panel active" id="panel-auth">
     <div class="card auth-wrap">
-      <h2 style="text-align:center;">Current Affairs Recall</h2>
-      <p class="subtext" style="text-align:center;">Sign in to practice with your own question bank.</p>
+      <h2 class="text-center">Current Affairs Recall</h2>
+      <p class="subtext text-center">Sign in to practice with your own question bank.</p>
       <div id="auth-error"></div>
 
-      <div id="verify-pending" style="display:none; text-align:center;">
-        <div class="big" style="font-size:38px; margin-bottom:6px;">📬</div>
-        <h3 style="text-align:center;">Check your email</h3>
-        <p class="subtext" style="text-align:center;" id="verify-pending-text">We've sent a confirmation link to your email. Click it to activate your account.</p>
-        <button class="ghost" id="resend-verify-btn" style="width:100%; margin-left:0;">Resend confirmation email</button>
-        <button class="ghost" id="verify-pending-back-btn" style="width:100%; margin-left:0;">Back to sign in</button>
+      <div id="verify-pending" class="hidden text-center">
+        <div class="big-icon">📬</div>
+        <h3 class="text-center">Check your email</h3>
+        <p class="subtext text-center" id="verify-pending-text">We've sent a confirmation link to your email. Click it to activate your account.</p>
+        <button class="ghost full-width" id="resend-verify-btn">Resend confirmation email</button>
+        <button class="ghost full-width" id="verify-pending-back-btn">Back to sign in</button>
       </div>
 
       <div id="auth-tabs-wrap">
@@ -50,7 +50,7 @@
           <input type="email" id="login-email" autocomplete="username" required>
           <label>Password</label>
           <input type="password" id="login-password" autocomplete="current-password" required>
-          <button type="submit" class="primary" style="width:100%;">Sign in</button>
+          <button type="submit" class="primary full-width">Sign in</button>
         </form>
         <form class="auth-form" id="form-register">
           <label>Your name</label>
@@ -62,7 +62,7 @@
           <p class="help">At least 8 characters.</p>
           <label>Daily question goal</label>
           <input type="number" id="reg-goal" value="15" min="1">
-          <button type="submit" class="primary" style="width:100%;">Create account</button>
+          <button type="submit" class="primary full-width">Create account</button>
         </form>
       </div>
     </div>
@@ -106,7 +106,7 @@
           </select>
         </div>
         <div>
-          <button class="primary" id="start-btn" style="margin-top:0;">Start session</button>
+          <button class="primary mt-0" id="start-btn">Start session</button>
         </div>
       </div>
     </div>
@@ -128,12 +128,12 @@
     <div class="card">
       <h3>Today's goal</h3>
       <div class="goal-card-inner">
-        <div class="goal-ring" id="goal-ring" style="--pct:0;"><span class="goal-ring-text" id="goal-ring-text">0%</span></div>
+        <div class="goal-ring" id="goal-ring"><span class="goal-ring-text" id="goal-ring-text">0%</span></div>
         <div class="goal-info">
-          <div id="goal-progress-text" style="font-size:13.5px;color:var(--muted);"></div>
-          <div class="bar-track goal-bar"><div class="bar-fill" id="goal-bar-fill" style="width:0%"></div></div>
+          <div id="goal-progress-text" class="goal-progress-text"></div>
+          <div class="bar-track goal-bar"><div class="bar-fill" id="goal-bar-fill"></div></div>
           <label>Change daily goal</label>
-          <input type="number" id="daily-goal-input" min="1" style="max-width:120px;">
+          <input type="number" id="daily-goal-input" min="1" class="goal-input">
         </div>
       </div>
     </div>
@@ -145,21 +145,21 @@
 
     <div class="card">
       <h3>Accuracy by subject</h3>
-      <div id="subject-bars" style="margin-top:14px;"></div>
+      <div id="subject-bars" class="mt-14"></div>
     </div>
     <div class="card">
       <h3>Accuracy by question type</h3>
       <p class="help">Spot patterns like consistently missing Assertion-Reason or Matching questions.</p>
-      <div id="qtype-bars" style="margin-top:14px;"></div>
+      <div id="qtype-bars" class="mt-14"></div>
     </div>
     <div class="card">
       <h3>Root-cause breakdown</h3>
       <p class="help">Why you've been missing questions — tag the reason right after you get one wrong during practice.</p>
-      <div id="rootcause-bars" style="margin-top:14px;"></div>
+      <div id="rootcause-bars" class="mt-14"></div>
     </div>
     <div class="card">
       <h3>Marked for review (<span id="review-count">0</span>)</h3>
-      <div id="review-list" style="margin-top:10px;"></div>
+      <div id="review-list" class="mt-10"></div>
     </div>
 
     <div class="card">
@@ -169,13 +169,13 @@
         <div><label>Daily goal</label><input type="number" id="acct-goal" min="1"></div>
       </div>
       <button class="primary small" id="acct-save-btn">Save changes</button>
-      <div style="margin-top:22px;">
+      <div class="mt-22">
         <label>Change password</label>
         <div class="row">
           <div><input type="password" id="acct-current-pw" placeholder="Current password"></div>
           <div><input type="password" id="acct-new-pw" placeholder="New password (min 8 chars)"></div>
         </div>
-        <button class="ghost small" id="acct-pw-btn" style="margin-top:12px;">Update password</button>
+        <button class="ghost small mt-12" id="acct-pw-btn">Update password</button>
       </div>
     </div>
   </section>
@@ -188,11 +188,11 @@
     <div class="card">
       <h3>Manage my data</h3>
       <p class="help">Destructive actions need two clicks — click once to arm, click again within a few seconds to confirm.</p>
-      <div class="inline-group" style="flex-wrap:wrap; gap:10px;">
-        <button class="ghost" id="reset-progress-btn" style="margin:0;">Reset my practice progress &amp; dashboard</button>
-        <button class="ghost" id="reset-review-btn" style="margin:0;">Clear my "marked for review" flags</button>
-        <button class="ghost" id="wipe-mine-btn" style="margin:0;">Delete all my questions</button>
-        <button class="ghost" id="export-mine-btn" style="margin:0;">Export my questions as JSON</button>
+      <div class="inline-group wrap">
+        <button class="ghost" id="reset-progress-btn">Reset my practice progress &amp; dashboard</button>
+        <button class="ghost" id="reset-review-btn">Clear my "marked for review" flags</button>
+        <button class="ghost" id="wipe-mine-btn">Delete all my questions</button>
+        <button class="ghost" id="export-mine-btn">Export my questions as JSON</button>
       </div>
     </div>
 
@@ -244,14 +244,14 @@
       <label>Or upload a .json file (any size — large batches import automatically in chunks)</label>
       <input type="file" id="bulk-file" accept="application/json,.json">
       <textarea id="bulk-input" rows="8" placeholder="...or paste a JSON array here"></textarea>
-      <label class="review-toggle" style="margin-top:10px;"><input type="checkbox" id="skip-dupes-check" checked> Skip questions that look like duplicates of ones I already have</label>
+      <label class="review-toggle mt-10"><input type="checkbox" id="skip-dupes-check" checked> Skip questions that look like duplicates of ones I already have</label>
       <button class="primary" id="bulk-validate-btn">Validate batch</button>
       <div id="bulk-preview"></div>
     </div>
 
     <div class="card">
       <h3>My question bank (<span id="mine-bank-count">0</span>)</h3>
-      <div class="row" style="margin-bottom:6px;">
+      <div class="row mb-6">
         <div><input type="text" id="mine-search" placeholder="Search my questions..."></div>
       </div>
       <div class="table-scroll">
@@ -260,11 +260,11 @@
           <tbody id="mine-bank-table"></tbody>
         </table>
       </div>
-      <div class="inline-group" style="margin-top:10px; justify-content:space-between;">
-        <span class="help" id="mine-page-info" style="margin-top:0;"></span>
+      <div class="inline-group between">
+        <span class="help" id="mine-page-info"></span>
         <div>
-          <button class="ghost" id="mine-prev-btn" style="margin:0;">← Prev</button>
-          <button class="ghost" id="mine-next-btn" style="margin:0;">Next →</button>
+          <button class="ghost" id="mine-prev-btn">← Prev</button>
+          <button class="ghost" id="mine-next-btn">Next →</button>
         </div>
       </div>
     </div>
@@ -276,10 +276,26 @@
     <p class="subtext">Questions added here are visible to every signed-in user, not just you.</p>
 
     <div class="card">
+      <h3>Site overview</h3>
+      <div class="stat-grid" id="admin-stat-grid">
+        <div class="stat"><div class="num" id="stat-total-users">–</div><div class="lbl">Users</div></div>
+        <div class="stat"><div class="num" id="stat-total-admins">–</div><div class="lbl">Admins</div></div>
+        <div class="stat"><div class="num" id="stat-suspended-users">–</div><div class="lbl">Suspended</div></div>
+        <div class="stat"><div class="num" id="stat-total-questions">–</div><div class="lbl">Questions</div></div>
+        <div class="stat"><div class="num" id="stat-active-today">–</div><div class="lbl">Active today</div></div>
+        <div class="stat"><div class="num" id="stat-active-week">–</div><div class="lbl">Active this week</div></div>
+        <div class="stat"><div class="num" id="stat-total-attempts">–</div><div class="lbl">Attempts (all-time)</div></div>
+        <div class="stat"><div class="num" id="stat-question-split">–</div><div class="lbl">Shared / Private</div></div>
+      </div>
+      <p class="help mt-14">Signups, last 14 days</p>
+      <div id="signup-bars"></div>
+    </div>
+
+    <div class="card">
       <h3>Admin controls</h3>
-      <div class="inline-group" style="flex-wrap:wrap; gap:10px;">
-        <button class="ghost" id="wipe-shared-btn" style="margin:0;">Delete all shared questions</button>
-        <button class="ghost" id="export-shared-btn" style="margin:0;">Export shared bank as JSON</button>
+      <div class="inline-group wrap">
+        <button class="ghost" id="wipe-shared-btn">Delete all shared questions</button>
+        <button class="ghost" id="export-shared-btn">Export shared bank as JSON</button>
       </div>
     </div>
 
@@ -329,7 +345,7 @@
       <label>Or upload a .json file (any size — large batches import automatically in chunks)</label>
       <input type="file" id="adm-bulk-file" accept="application/json,.json">
       <textarea id="adm-bulk-input" rows="8" placeholder="...or paste a JSON array here"></textarea>
-      <label class="review-toggle" style="margin-top:10px;"><input type="checkbox" id="adm-skip-dupes-check" checked> Skip likely duplicates</label>
+      <label class="review-toggle mt-10"><input type="checkbox" id="adm-skip-dupes-check" checked> Skip likely duplicates</label>
       <button class="primary" id="adm-bulk-validate-btn">Validate batch</button>
       <div id="adm-bulk-preview"></div>
     </div>
@@ -347,7 +363,7 @@
 
     <div class="card">
       <h3>Shared question bank (<span id="shared-bank-count">0</span>)</h3>
-      <div class="row" style="margin-bottom:6px;">
+      <div class="row mb-6">
         <div><input type="text" id="shared-search" placeholder="Search shared questions..."></div>
       </div>
       <div class="table-scroll">
@@ -356,11 +372,11 @@
           <tbody id="shared-bank-table"></tbody>
         </table>
       </div>
-      <div class="inline-group" style="margin-top:10px; justify-content:space-between;">
-        <span class="help" id="shared-page-info" style="margin-top:0;"></span>
+      <div class="inline-group between">
+        <span class="help" id="shared-page-info"></span>
         <div>
-          <button class="ghost" id="shared-prev-btn" style="margin:0;">← Prev</button>
-          <button class="ghost" id="shared-next-btn" style="margin:0;">Next →</button>
+          <button class="ghost" id="shared-prev-btn">← Prev</button>
+          <button class="ghost" id="shared-next-btn">Next →</button>
         </div>
       </div>
     </div>
@@ -369,7 +385,7 @@
       <h3>Registered users</h3>
       <div class="table-scroll">
         <table>
-          <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th></tr></thead>
+          <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Questions</th><th>Last active</th><th>Joined</th><th></th></tr></thead>
           <tbody id="users-table"></tbody>
         </table>
       </div>
@@ -382,7 +398,7 @@
   <button data-panel="practice" class="active"><span class="tab-icon">📝</span>Practice</button>
   <button data-panel="dashboard"><span class="tab-icon">📊</span>Dashboard</button>
   <button data-panel="myquestions"><span class="tab-icon">📥</span>Mine</button>
-  <button data-panel="admin" id="nav-admin-bottom" style="display:none;"><span class="tab-icon">⚙️</span>Admin</button>
+  <button data-panel="admin" id="nav-admin-bottom" class="hidden"><span class="tab-icon">⚙️</span>Admin</button>
 </nav>
 
 <div class="toast" id="toast"></div>

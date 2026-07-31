@@ -3,7 +3,7 @@ const jwt = require('jsonwebtoken');
 const config = require('../config');
 const db = require('../db');
 
-const getUserStmt = db.prepare('SELECT id, name, email, role, daily_goal FROM users WHERE id = ?');
+const getUserStmt = db.prepare('SELECT id, name, email, role, daily_goal, disabled FROM users WHERE id = ?');
 
 // Verifies the session cookie and attaches req.user. Rejects with 401 if
 // missing/invalid — use on every route that needs to know who's asking.
@@ -23,6 +23,10 @@ function requireAuth(req, res, next) {
   if (!user) {
     res.clearCookie(config.cookieName);
     return res.status(401).json({ error: 'Account no longer exists.' });
+  }
+  if (user.disabled) {
+    res.clearCookie(config.cookieName);
+    return res.status(403).json({ error: 'Your account has been suspended. Contact an admin for help.' });
   }
 
   req.user = user;

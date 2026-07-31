@@ -143,4 +143,9 @@ if (!progressColumns.has('root_cause_tag')) {
   db.exec('ALTER TABLE progress ADD COLUMN root_cause_tag TEXT');
 }
 
+// Migration for databases created before admin account suspension existed.
+if (!userColumns.has('disabled')) {
+  db.exec('ALTER TABLE users ADD COLUMN disabled INTEGER NOT NULL DEFAULT 0');
+}
+
 module.exports = db;

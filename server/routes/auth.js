@@ -140,6 +140,10 @@ router.post('/login', authLimiter, (req, res) => {
   const ok = bcrypt.compareSync(password, row.password_hash);
   if (!ok) return invalid();
 
+  if (row.disabled) {
+    return res.status(403).json({ error: 'Your account has been suspended. Contact an admin for help.' });
+  }
+
   if (!row.email_verified) {
     return res.status(403).json({ error: 'Please verify your email before signing in.', needsVerification: true });
   }
